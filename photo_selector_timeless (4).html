@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<script>(function(){var d=document.documentElement;d.classList.add(/[?&]drive=[^&]/.test(location.hash+location.search)?"ps-boot":"ps-gate-on");})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>LUMINA Photo Selector</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000000'/%3E%3Ctext x='32' y='45' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='white'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000000'/%3E%3Ctext x='32' y='45' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='white'%3EL%3C/text%3E%3C/svg%3E">
+
+<!-- Tailwind CSS & FontAwesome -->
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script>
+tailwind.config = { theme: { extend: { fontFamily: { sans: ['Onest', 'Plus Jakarta Sans', 'sans-serif'] } } } }
+</script>
+
+<style>
+body{font-family: 'Onest', 'Plus Jakarta Sans', sans-serif; background-color: #fafafa; color: #282828; margin: 0; padding: 0;}
+::-webkit-scrollbar{width: 6px; height: 6px;}
+::-webkit-scrollbar-track{background: transparent;}
+::-webkit-scrollbar-thumb{background: #d3d3d3; border-radius: 4px;}
+::-webkit-scrollbar-thumb:hover{background: #a1a1a1;}
+tbody tr:nth-child(even){background-color: #FAFAFA;}
+tbody tr:nth-child(odd){background-color: #FFFFFF;}
+tbody tr:hover{background-color: #f4f4f4 !important;}
+.loading-overlay{position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(250,250,250,0.85); backdrop-filter: blur(20px);
+            z-index: 2000; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; padding: 24px; text-align: center;}
+.spinner{width: 40px; height: 40px; border: 3.5px solid rgba(0,0,0,0.1);
+            border-top-color: #171717; border-radius: 50%; animation: spin 0.8s linear infinite;}
+@keyframes spin{ to { transform: rotate(360deg); } }
+.lightbox{display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(20px); z-index: 3000; 
+            flex-direction: column; justify-content: space-between; align-items: center; padding: 12px;}
+html{-webkit-text-size-adjust: 100%;}
+body{height: 100vh;}
+@supports (height: 100dvh){
+body{height: 100dvh;}
+}
+main{padding-bottom: env(safe-area-inset-bottom);}
+main > div[id^="view-"]{-webkit-overflow-scrolling: touch; overscroll-behavior: contain;}
+table{max-width: none;}
+@media (pointer: coarse){
+button, select, [role="button"]{min-height: 38px;}
+}
+@media (max-width: 1023px){
+main > div[id^="view-"]{padding: 12px;}
+}
+@media (max-width: 767px){
+input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea{font-size: 16px !important;}
+main > div[id^="view-"]{padding: 10px;}
+main > div[id^="view-"] > div.flex{gap: 10px;}
+main > div[id^="view-"] select, main > div[id^="view-"] input[type=text], main > div[id^="view-"] input[type=date]{max-width: 100%;}
+canvas{max-width: 100%;}
+}
+:root{--ps-blue: #656565;
+            --ps-ink: #181818;
+            --ps-panel: #f5f5f5;
+            --ps-line: #e6e6e6;
+            --ps-mute: #8f8f8f;
+            --ps-green: #000000;
+            
+            --ps-ratio: 3 / 2;}
+.ps-splash{position: fixed; inset: 0; z-index: 6000; background: #fff;
+            display: flex; align-items: center; justify-content: center; padding: 24px;
+            opacity: 0; visibility: hidden; pointer-events: none;
+            transition: opacity .55s ease, visibility 0s linear .55s;}
+html.ps-boot .ps-splash{opacity: 1; visibility: visible; pointer-events: auto; transition: none;}
+.ps-splash-text{font-family: 'Onest', 'Plus Jakarta Sans', sans-serif; font-weight: 700; color: #000;
+            font-size: clamp(20px, 2.1vw, 32px); letter-spacing: -.015em; text-align: center; line-height: 1.25;
+            animation: psBreath 1.9s ease-in-out infinite;}
+@keyframes psBreath{ 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+#view-clientportal.ps-page{background: #fff; padding: 0; min-height: 0; overflow: hidden;
+            font-family: 'Onest', 'Plus Jakarta Sans', sans-serif; color: #000;
+            -webkit-tap-highlight-color: transparent;}
+.ps-page, .ps-page *, .ps-page *::before, .ps-page *::after, .ps-lb, .ps-lb *, .ps-lb *::before, .ps-lb *::after, .ps-splash, .ps-splash *{box-sizing: border-box;}
+.ps-page button, .ps-lb button{min-height: 0; font-family: inherit;}
+.ps-top{flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px 28px; flex-wrap: wrap;
+            padding: clamp(18px, 4.7vw, 90px) clamp(16px, 4.5vw, 88px) clamp(14px, 2.4vw, 44px);}
+.ps-title{margin: 0; font-size: clamp(26px, 2.5vw, 48px); font-weight: 800; letter-spacing: -.03em; line-height: 1;}
+.ps-for{flex: 1; min-width: 0; text-align: center; font-size: clamp(15px, 1.8vw, 34px); font-weight: 500; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+.ps-pkg{display: flex; align-items: baseline; gap: .55em; white-space: nowrap; font-size: clamp(15px, 1.8vw, 34px); font-weight: 400; letter-spacing: -.02em;}
+.ps-pkg b{font-weight: 800;}
+.ps-body{flex: 1; min-height: 0; display: grid;
+            grid-template-columns: minmax(0, 1fr) clamp(340px, 25.2vw, 484px);
+            grid-template-rows: minmax(0, 1fr);
+            gap: clamp(14px, 1.2vw, 24px);
+            padding: 0 clamp(16px, 4.5vw, 88px) clamp(16px, 5.2vw, 100px);}
+.ps-panel{position: relative; min-height: 0; overflow: hidden; background: var(--ps-panel); border-radius: clamp(24px, 2vw, 38px);}
+.ps-scroll{height: 100%; overflow-y: auto; overscroll-behavior: contain;
+            padding: clamp(14px, 1.6vw, 28px) clamp(14px, 9.5%, 124px);
+            scrollbar-width: thin; scrollbar-color: #d0d0d0 transparent;}
+.ps-scroll::-webkit-scrollbar{width: 14px;}
+.ps-scroll::-webkit-scrollbar-track{background: transparent; margin: 22px 0;}
+.ps-scroll::-webkit-scrollbar-thumb{background: #d3d3d3; border-radius: 999px; border: 4px solid var(--ps-panel);}
+.ps-scroll::-webkit-scrollbar-thumb:hover{background: #bababa;}
+.ps-grid{display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.35vw, 26px);}
+.ps-empty{grid-column: 1 / -1; text-align: center; padding: 80px 16px; color: var(--ps-mute);
+            font-size: 13px; font-weight: 600; line-height: 1.6;}
+.ps-empty button{margin-top: 14px;}
+.ps-card{background: #fff; border-radius: clamp(20px, 1.5vw, 30px); padding: clamp(2px, .16vw, 3px);
+            box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 14px 34px -12px rgba(0,0,0,.16);
+            transition: transform .22s ease, box-shadow .22s ease;}
+.ps-card:hover{transform: translateY(-3px); box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 22px 40px -14px rgba(0,0,0,.24);}
+.ps-photo{position: relative; overflow: hidden; cursor: zoom-in;
+            aspect-ratio: var(--ps-ratio); border-radius: clamp(16px, 1.1vw, 21px);
+            background: linear-gradient(110deg, #ececec 30%, #f7f7f7 50%, #ececec 70%); background-size: 200% 100%;
+            animation: psShimmer 1.4s linear infinite;}
+.ps-photo.loaded{animation: none; background: #ececec;}
+.ps-photo img{display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; opacity: 0; transition: opacity .35s ease; pointer-events: none;}
+.ps-photo img.ok{opacity: 1;}
+@keyframes psShimmer{ to { background-position: -200% 0; } }
+.ps-card-foot{display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: clamp(8px, .7vw, 13px) clamp(8px, .9vw, 16px) clamp(8px, .7vw, 13px) clamp(10px, 1vw, 18px);}
+button.ps-pill{flex: none; border: 0; cursor: pointer; border-radius: 999px; padding: 0 14px;
+            min-width: clamp(78px, 5.9vw, 114px); height: clamp(32px, 2.3vw, 44px);
+            font-size: clamp(11px, .72vw, 13.5px); font-weight: 600;
+            background: #e6e6e6; color: #3a3a3a; transition: background .2s ease, color .2s ease, transform .12s ease;}
+button.ps-pill:hover{background: #d9d9d9;}
+button.ps-pill.on{background: var(--ps-blue); color: #fff;}
+button.ps-pill.on:hover{background: #000000;}
+button.ps-pill:active{transform: scale(.96);}
+button.ps-pill:focus-visible, button.ps-send:focus-visible, .ps-lb button:focus-visible{outline: 3px solid rgba(0,0,0,.45); outline-offset: 2px;}
+.ps-side{display: flex; flex-direction: column; gap: clamp(16px, 2vw, 40px); min-height: 0; overflow-y: auto; scrollbar-width: none;}
+.ps-side::-webkit-scrollbar{display: none;}
+.ps-sel-box{flex: none; background: #f0f0f0; border-radius: clamp(24px, 1.9vw, 36px); padding: clamp(14px, 1.4vw, 26px) clamp(10px, .75vw, 14px) clamp(8px, .7vw, 12px);}
+.ps-sel-title{margin: 0 0 clamp(10px, 1vw, 18px); text-align: center; text-transform: uppercase; font-size: clamp(22px, 1.9vw, 36px); font-weight: 800; letter-spacing: -.02em; line-height: 1.1;}
+.ps-sel-row{--ps-gap: clamp(10px, 1.1vw, 21px); display: flex; gap: var(--ps-gap); overflow-x: auto; padding: 2px 2px 14px; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: #fff transparent;}
+.ps-sel-row::-webkit-scrollbar{height: 6px;}
+.ps-sel-row::-webkit-scrollbar-track{background: transparent; margin: 0 14%;}
+.ps-sel-row::-webkit-scrollbar-thumb{background: #fff; border-radius: 999px;}
+.ps-sel-empty{flex: 1; min-height: clamp(150px, 11vw, 200px); display: flex; align-items: center; justify-content: center; text-align: center; border: 2px dashed rgba(0,0,0,.12); border-radius: 22px; margin: 0 2px 10px; color: var(--ps-mute); font-size: 12px; font-weight: 600; line-height: 1.5; padding: 16px;}
+.ps-sel-empty i{display: block; font-size: 26px; margin-bottom: 8px; opacity: .6;}
+.ps-sel-empty small{display: block; font-weight: 500; font-size: 11px; opacity: .85;}
+.ps-form{flex: 1 0 auto; display: grid; grid-template-columns: clamp(54px, 3.6vw, 70px) minmax(0, 1fr); column-gap: clamp(10px, 1.2vw, 22px); padding: 0 clamp(4px, .5vw, 12px);}
+.ps-fields{min-width: 0; display: flex; flex-direction: column; gap: clamp(10px, 1vw, 16px);}
+.ps-lbl{display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: clamp(9.5px, .66vw, 11.5px); font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--ps-mute);}
+button.ps-link{background: none; border: 0; padding: 0; cursor: pointer; font-size: clamp(10px, .7vw, 12px); font-weight: 700; letter-spacing: 0; text-transform: none; color: #000; text-decoration: underline; text-underline-offset: 2px;}
+button.ps-link:hover{color: var(--ps-blue);}
+.ps-input, .ps-select, .ps-textarea{width: 100%; font-family: inherit; color: #000; outline: none; border: 1px solid var(--ps-line); transition: border-color .2s ease, box-shadow .2s ease;}
+.ps-input{height: clamp(38px, 2.5vw, 46px); padding: 0 16px; border-radius: 16px; background: var(--ps-panel); font-size: clamp(12px, .75vw, 14px); font-weight: 700; text-transform: uppercase;}
+.ps-extra{border: 1px solid var(--ps-line); border-radius: 18px; padding: clamp(10px, .8vw, 14px); background: #fafafa;}
+.ps-extra-head{display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;}
+.ps-extra-lbl{display: flex; align-items: center; gap: 7px; font-size: clamp(10.5px, .7vw, 12.5px); font-weight: 800; text-transform: uppercase; letter-spacing: .02em;}
+.ps-extra-lbl i{color: #000000;}
+.ps-chip{flex: none; background: #fff; border: 1px solid var(--ps-line); border-radius: 999px; padding: 4px 10px; font-size: clamp(9.5px, .62vw, 11px); font-weight: 700; color: #3a3a3a;}
+.ps-select{height: clamp(36px, 2.3vw, 42px); padding: 0 10px; border-radius: 12px; background: #fff; font-size: clamp(12px, .75vw, 13.5px); font-weight: 700; cursor: pointer;}
+.ps-select:focus, .ps-textarea:focus{border-color: #b9b9b9; box-shadow: 0 0 0 4px rgba(0,0,0,.04);}
+.ps-textarea{flex: 1; min-height: 96px; resize: none; padding: 14px 16px; border-radius: 16px; background: #fafafa; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(11px, .72vw, 12.5px); line-height: 1.65;}
+.ps-textarea::placeholder{color: #a2a2a2;}
+button.ps-send{flex: none; width: 100%; height: clamp(44px, 3vw, 56px); border: 0; border-radius: 16px; cursor: pointer; background: var(--ps-ink); color: #fff; font-size: clamp(12.5px, .8vw, 15px); font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; transition: background .2s ease, transform .12s ease;}
+button.ps-send i{color: #000000;}
+button.ps-send:hover{background: #000;}
+button.ps-send:active{transform: scale(.985);}
+.ps-mbar{display: none;}
+.ps-lb{display: none; position: fixed; inset: 0; z-index: 4000; background: #fff; color: #000;
+            flex-direction: column; align-items: center; justify-content: space-between;
+            padding: clamp(14px, 3.5vw, 64px) clamp(14px, 4vw, 77px) clamp(16px, 3.2vw, 64px);
+            font-family: 'Onest', 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;}
+.ps-lb-top{flex: none; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;}
+button.ps-lb-back{display: flex; align-items: center; gap: clamp(8px, .7vw, 14px); padding: 0; border: 0; background: none; cursor: pointer; color: #000; font-size: clamp(16px, 1.9vw, 36px); font-weight: 700; letter-spacing: -.02em;}
+button.ps-lb-back .ico{width: clamp(30px, 2.05vw, 40px); height: clamp(30px, 2.05vw, 40px); border-radius: 50%; background: var(--ps-ink); color: #fff; display: flex; align-items: center; justify-content: center; transition: transform .15s ease;}
+button.ps-lb-back .ico svg{width: 52%; height: 52%;}
+button.ps-lb-back:hover .ico{transform: translateX(-3px);}
+.ps-lb-count{white-space: nowrap; background: var(--ps-panel); color: #3a3a3a; border-radius: 999px; padding: 8px 15px; font-size: clamp(11px, .8vw, 15px); font-weight: 700;}
+.ps-lb-stage{--h: max(240px, min(calc(100dvh - 290px), 727px));
+            flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;
+            gap: clamp(8px, 1.9vw, 36px); touch-action: pan-y;}
+.ps-cap{position: relative; flex: none; overflow: hidden; cursor: pointer; background: #ececec;
+            width: clamp(44px, 5.7vw, 110px); height: var(--ch, calc(var(--h) * .95)); border-radius: 999px;
+            transition: transform .25s ease, opacity .25s ease;}
+.ps-cap:hover{transform: scale(1.025);}
+.ps-cap img{display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none;}
+.ps-cap::after{content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: linear-gradient(to top, rgba(0,0,0,.38), transparent); pointer-events: none;}
+.ps-cap.empty{visibility: hidden; pointer-events: none;}
+button.ps-dot{position: absolute; left: 50%; bottom: clamp(6px, .6vw, 12px); transform: translateX(-50%); z-index: 2;
+            width: 74%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+            background: #D9D9D9; color: #fff; display: flex; align-items: center; justify-content: center;
+            transition: background .2s ease, transform .15s ease;}
+button.ps-dot svg{width: 48%; height: 48%; opacity: 0; transform: scale(.6); transition: opacity .15s ease, transform .2s ease;}
+button.ps-dot.on{background: var(--ps-blue);}
+button.ps-dot.on svg{opacity: 1; transform: none;}
+.ps-cap button.ps-dot:hover{transform: translateX(-50%) scale(1.06);}
+.ps-lb-card{position: relative; flex: none; overflow: hidden; background: #ececec;
+            width: min(60vw, 520px); height: var(--h); border-radius: clamp(26px, 3vw, 56px);
+            box-shadow: 0 34px 70px -30px rgba(0,0,0,.5);
+            animation: psIn .38s cubic-bezier(.2,.8,.2,1);}
+@keyframes psIn{ from { opacity: 0; transform: translateX(var(--dx, 0px)) scale(.97); } to { opacity: 1; transform: none; } }
+.ps-lb-card > img{display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none;}
+.ps-lb-ovl{position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: clamp(10px, 1.1vw, 20px);
+            padding: clamp(40px, 5vw, 90px) clamp(14px, 1.6vw, 30px) clamp(14px, 1.6vw, 30px); color: #fff;
+            background: linear-gradient(to top, rgba(0,0,0,.62), rgba(0,0,0,.26) 58%, transparent);}
+.ps-lb-ovl button.ps-dot{position: static; transform: none; flex: none; width: clamp(46px, 4.4vw, 84px);}
+.ps-lb-ovl button.ps-dot:hover{transform: scale(1.06);}
+.ps-lb-txt{min-width: 0;}
+.ps-lb-name{overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(15px, 1.9vw, 36px); font-weight: 800; letter-spacing: -.02em; line-height: 1.12; text-shadow: 0 1px 12px rgba(0,0,0,.25);}
+.ps-lb-sub{overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(12px, 1.5vw, 28px); font-weight: 500; opacity: .92; line-height: 1.25;}
+.ps-lb-ctl{flex: none; display: flex; align-items: center; justify-content: center; gap: clamp(18px, 6.9vw, 132px); padding-top: clamp(10px, 1.4vw, 26px);}
+button.ps-lb-nav{width: clamp(46px, 4.4vw, 85px); height: clamp(46px, 4.4vw, 85px); border: 0; border-radius: 50%; cursor: pointer; background: var(--ps-ink); color: #fff; display: flex; align-items: center; justify-content: center; transition: transform .15s ease, background .2s ease;}
+button.ps-lb-nav svg{width: 46%; height: 46%;}
+button.ps-lb-nav:hover{transform: scale(1.06); background: #000;}
+button.ps-lb-nav:active{transform: scale(.95);}
+button.ps-lb-enter{width: clamp(150px, 14.2vw, 273px); height: clamp(44px, 3.1vw, 59px); border: 0; border-radius: 999px; cursor: pointer; background: var(--ps-blue); color: #fff; font-size: clamp(14px, .95vw, 19px); font-weight: 500; transition: background .2s ease, transform .12s ease;}
+button.ps-lb-enter:hover{background: #000000;}
+button.ps-lb-enter:active{transform: scale(.97);}
+@media (max-width: 1179px){
+.ps-grid{grid-template-columns: repeat(2, minmax(0, 1fr));}
+}
+@media (min-width: 1024px) and (max-height: 900px){
+.ps-top{padding-top: clamp(16px, 3.4vh, 30px); padding-bottom: clamp(12px, 2.2vh, 20px);}
+.ps-body{padding-bottom: clamp(16px, 3.4vh, 30px);}
+.ps-side{gap: clamp(12px, 2vh, 20px);}
+.ps-sel-box{padding-top: 14px;}
+.ps-sel-title{font-size: clamp(20px, 1.5vw, 26px); margin-bottom: 8px;}
+.ps-fields{gap: 10px;}
+.ps-textarea{min-height: 64px;}
+}
+@media (max-width: 1023px){
+#view-clientportal.ps-page{overflow-y: auto; -webkit-overflow-scrolling: touch;}
+.ps-top{padding-bottom: 14px;}
+.ps-for{order: 3; flex-basis: 100%; text-align: left; font-size: 15px; color: #3a3a3a;}
+.ps-body{display: block; flex: none; padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));}
+.ps-panel{border-radius: 28px; overflow: visible;}
+.ps-scroll{height: auto; overflow: visible; padding: 12px;}
+.ps-side{margin-top: 18px; overflow: visible;}
+.ps-form{grid-template-columns: minmax(0, 1fr); padding: 0 4px;}
+.ps-textarea{min-height: 120px;}
+.ps-mbar{display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+                background: var(--ps-ink); color: #fff; border-radius: 22px; padding: 10px 10px 10px 18px;
+                box-shadow: 0 16px 40px -10px rgba(0,0,0,.45);}
+.ps-mbar .t{font-size: 11px; font-weight: 700; opacity: .7; line-height: 1.2;}
+.ps-mbar .n{font-size: 17px; font-weight: 800; line-height: 1.2;}
+.ps-mbar button{border: 0; cursor: pointer; background: var(--ps-blue); color: #fff; border-radius: 14px; padding: 0 18px; height: 42px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px;}
+button.ps-pill{min-width: 84px;}
+}
+@media (max-width: 767px){
+.ps-card-foot{flex-direction: column; align-items: stretch; gap: 8px; padding: 10px;}
+.ps-card-foot button.ps-pill{width: 100%; min-width: 0; height: 34px;}
+.ps-lb{padding: 14px 12px calc(16px + env(safe-area-inset-bottom, 0px));}
+.ps-lb-stage{--h: max(240px, min(calc(100dvh - 240px), 640px)); gap: 8px;}
+.ps-cap{width: 38px;}
+button.ps-dot{bottom: 5px;}
+.ps-lb-ctl{gap: 22px;}
+button.ps-lb-enter{width: 168px;}
+.ps-lb-card{border-radius: 28px;}
+}
+@media (max-height: 560px) and (orientation: landscape){
+.ps-lb-stage{--h: max(180px, calc(100dvh - 170px));}
+button.ps-lb-nav{width: 40px; height: 40px;}
+button.ps-lb-enter{height: 40px;}
+}
+@media (prefers-reduced-motion: reduce){
+.ps-splash-text, .ps-photo, .ps-lb-card{animation: none !important;}
+.ps-card, .ps-cap, button.ps-pill{transition: none !important;}
+}
+html{-webkit-text-size-adjust: 100%; text-size-adjust: 100%;}
+button, a, select, label, [role="button"]{touch-action: manipulation; -webkit-tap-highlight-color: transparent;}
+@media (pointer: coarse){
+main select, main textarea, main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]){min-height: 44px;}
+main button{min-height: 40px;}
+input[type=checkbox], input[type=radio]{width: 20px; height: 20px;}
+}
+@media (max-width: 767px){
+.ps-card-foot button.ps-pill{height: 40px;}
+}
+@media (min-width: 700px) and (max-width: 1023px){
+.ps-grid{grid-template-columns: repeat(3, minmax(0, 1fr));}
+.ps-card-foot button.ps-pill{height: 38px;}
+}
+.ps-mbar{transition: transform .25s ease, opacity .25s ease;}
+body.ps-form-visible .ps-mbar{transform: translateY(160%); opacity: 0; pointer-events: none;}
+@media (prefers-reduced-motion: reduce){
+.ps-mbar{transition: none;}
+}
+@keyframes pgBreathe{ 0%, 100% { background-color: #E6E6E6; } 50% { background-color: #D4D4D4; } }
+@keyframes psFrame{
+            0%, 100% { background: #ececec; transform: translateY(0); }
+            30% { background: var(--ps-blue); transform: translateY(-9px); box-shadow: 0 12px 18px -10px rgba(0,0,0,.6); }
+            60% { background: #ececec; transform: translateY(0); box-shadow: none; }
+        }
+.ps-splash .ps-splash-text{animation: psRise .8s cubic-bezier(.2,.8,.2,1) both;}
+@keyframes psRise{ from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.ps-sp-msg{font-size: 14px; font-weight: 600; color: #3a3a3a; min-height: 1.4em; transition: opacity .25s ease;}
+.ps-sp-bar{width: 100%; height: 6px; border-radius: 999px; background: #ececec; overflow: hidden;}
+.ps-sp-bar i{display: block; height: 100%; width: 0; border-radius: inherit; position: relative; overflow: hidden;
+            background: linear-gradient(90deg, var(--ps-blue), #adadad); transition: width .35s ease;}
+.ps-sp-bar i::after{content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.65) 50%, transparent 70%); background-size: 200% 100%; animation: psShine 1.2s linear infinite;}
+@keyframes psShine{ from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.ps-sp-meta{width: 100%; display: flex; justify-content: space-between; gap: 12px; font-size: 12px; font-weight: 600; color: var(--ps-mute);}
+.ps-sp-meta b{color: #000; font-weight: 800; font-variant-numeric: tabular-nums;}
+.ps-sp-tip{margin-top: 10px; min-height: 2.6em; max-width: 320px; font-size: 12px; line-height: 1.55; color: var(--ps-mute); transition: opacity .3s ease;}
+.ps-sp-tip.out, .ps-sp-msg.out{opacity: 0;}
+.ps-splash.ps-done .ps-sp-bar i{background: var(--ps-green);}
+.ps-splash.ps-done .ps-sp-bar i::after{animation: none; opacity: 0;}
+.ps-ind{width: min(220px, 70vw); height: 5px; border-radius: 999px; background: rgba(0,0,0,.1); overflow: hidden;}
+.ps-ind i{display: block; height: 100%; width: 40%; border-radius: inherit; background: #171717; animation: psInd 1.1s ease-in-out infinite;}
+@keyframes psInd{ 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+.ps-skel .ps-skel-line{display: block; height: 12px; width: 55%; border-radius: 6px; background: linear-gradient(110deg, #ececec 30%, #f7f7f7 50%, #ececec 70%); background-size: 200% 100%; animation: psShimmer 1.4s linear infinite;}
+.ps-skel .ps-skel-pill{display: block; flex: none; width: 78px; height: 32px; border-radius: 999px; background: linear-gradient(110deg, #ececec 30%, #f7f7f7 50%, #ececec 70%); background-size: 200% 100%; animation: psShimmer 1.4s linear infinite;}
+.ps-skel:hover{transform: none;}
+#portalPhotoGrid.ps-enter .ps-card{animation: psCardIn .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms);}
+@keyframes psCardIn{ from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+.ps-panel{display: flex; flex-direction: column;}
+.ps-panel .ps-scroll{flex: 1; height: auto; min-height: 0;}
+.ps-toolbar{flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px 10px; flex-wrap: wrap;
+            padding: clamp(12px, 1.2vw, 20px) clamp(14px, 9.5%, 124px) 0;}
+.ps-seg{display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: #e9e9e9; border-radius: 999px; max-width: 100%;}
+.ps-seg button{border: 0; background: transparent; color: #3a3a3a; font-family: 'Onest', 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700; line-height: 1;
+            padding: 0 13px; height: 34px; min-height: 34px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap;
+            transition: background .2s ease, color .2s ease, box-shadow .2s ease, transform .12s ease;}
+.ps-seg button:active{transform: scale(.96);}
+.ps-seg button.on{background: #fff; color: #000; box-shadow: 0 1px 3px rgba(0,0,0,.16);}
+.ps-seg button b{font-weight: 800; color: var(--ps-blue); font-variant-numeric: tabular-nums;}
+.ps-seg button i{font-size: 11px; opacity: .75;}
+button.ps-send{position: relative; z-index: 3; -webkit-appearance: none; appearance: none; touch-action: manipulation; -webkit-touch-callout: none;}
+button.ps-send:disabled{opacity: .75; cursor: default;}
+.ps-side{position: relative; z-index: 2;}
+.ps-flash{animation: psFlash 1.3s ease;}
+@keyframes psFlash{ 0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); } 30% { box-shadow: 0 0 0 5px rgba(0,0,0,.35); } }
+.ps-input.ps-err{border-color: #000000 !important; box-shadow: 0 0 0 4px rgba(0,0,0,.12);}
+.ps-mbar{display: none !important;}
+@media (max-width: 1023px){
+body.ps-portal-on .ps-mbar{display: flex !important; z-index: 3500;}
+.ps-body{padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px));}
+.ps-panel{display: block; overflow: visible;}
+.ps-panel .ps-scroll{height: auto; overflow: visible;}
+.ps-toolbar{position: sticky; top: 0; z-index: 20; padding: 10px 12px 8px; border-radius: 28px 28px 0 0;
+                background: rgba(245,245,245,.9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);}
+.ps-seg button{padding: 0 11px;}
+#psSelBox{scroll-margin-top: 12px;}
+}
+.ps-mbar .ps-mbar-act{display: flex; align-items: center; gap: 8px;}
+.ps-mbar button{height: 44px; min-height: 44px; padding: 0 16px; touch-action: manipulation;}
+.ps-mbar button.alt{background: rgba(255,255,255,.14); color: #fff;}
+.ps-mbar button.alt .bdg{background: var(--ps-blue); color: #fff; border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;}
+.ps-toast{position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 8500; max-width: min(92vw, 420px);
+            transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: #181818; color: #fff; border-radius: 16px; padding: 12px 18px;
+            font-family: 'Onest', 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; line-height: 1.45; text-align: center;
+            box-shadow: 0 18px 40px -12px rgba(0,0,0,.5); transition: opacity .25s ease, transform .25s ease;}
+.ps-toast.show{opacity: 1; transform: translate(-50%, 0);}
+.ps-toast.warn{background: #000000;}
+.ps-sheet{position: fixed; inset: 0; z-index: 8000; display: none; align-items: flex-end; justify-content: center; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+            font-family: 'Onest', 'Plus Jakarta Sans', sans-serif;}
+.ps-sheet.show{display: flex;}
+.ps-sheet-bg{position: absolute; inset: 0; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: psFade .25s ease;}
+.ps-sheet-card{position: relative; width: min(420px, 100%); background: #fff; border-radius: 28px; padding: 26px 22px 20px; text-align: center; box-shadow: 0 30px 70px -20px rgba(0,0,0,.5); animation: psSheet .32s cubic-bezier(.2,.8,.2,1);}
+.ps-sheet-ico{width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 50%; background: #f2f2f2; color: var(--ps-blue); display: flex; align-items: center; justify-content: center; font-size: 20px;}
+.ps-sheet-card h3{margin: 0 0 6px; font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: #000;}
+.ps-sheet-card p{margin: 0 0 20px; font-size: 13.5px; line-height: 1.55; color: #626262;}
+.ps-sheet-act{display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px;}
+.ps-sheet-act button{height: 50px; min-height: 50px; border: 0; border-radius: 16px; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 800; touch-action: manipulation; -webkit-appearance: none;}
+.ps-sheet-act .no{background: #f0f0f0; color: #3a3a3a;}
+.ps-sheet-act .yes{background: var(--ps-blue); color: #fff;}
+.ps-sheet-act button:active{transform: scale(.97);}
+@keyframes psFade{ from { opacity: 0; } to { opacity: 1; } }
+@keyframes psSheet{ from { opacity: 0; transform: translateY(30px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (min-width: 640px){
+.ps-sheet{align-items: center;}
+}
+@media (prefers-reduced-motion: reduce){
+.ps-sp-bar i::after, .ps-ind i, .ps-skel .ps-skel-line, .ps-skel .ps-skel-pill, .ps-sheet-card, .ps-sheet-bg, .ps-splash .ps-splash-text{animation: none !important;}
+#portalPhotoGrid.ps-enter .ps-card{animation: none !important;}
+.ps-toast, .ps-sp-bar i{transition: none !important;}
+}
+.ps-splash{flex-direction: column;}
+.ps-splash .ps-splash-text{white-space: nowrap; max-width: 100%; text-align: center; animation: psRise 1.1s cubic-bezier(.2,.8,.2,1) both;
+            font-size: clamp(13px, 6vw, 46px); font-weight: 700; letter-spacing: -.025em; line-height: 1.2;}
+.ps-splash .ps-splash-text span{font-weight: 300; color: #6c6c6c; letter-spacing: -.015em;}
+.ps-sp-bottom{position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 9px;
+            padding: 0 24px calc(34px + env(safe-area-inset-bottom, 0px)); text-align: center;}
+.ps-sp-bottom .ps-sp-msg{font-size: 12.5px; font-weight: 500; letter-spacing: .03em; color: #6c6c6c; min-height: 1.4em;}
+.ps-sp-bottom .ps-sp-bar{width: min(260px, 64vw); height: 2px;}
+.ps-sp-bottom .ps-sp-meta{width: min(260px, 64vw); font-size: 11px; font-weight: 500;}
+.ps-sp-bottom .ps-sp-meta b{font-weight: 700;}
+.ps-sp-bottom .ps-sp-tip{margin: 4px 0 0; min-height: 2.6em; max-width: min(300px, 80vw); font-size: 11px; line-height: 1.55; color: #9b9b9b;}
+.ps-splash.ps-done .ps-sp-msg{color: var(--ps-green);}
+.ps-wa-ico{background: #f2f2f2 !important; color: #000000 !important; font-size: 26px !important;}
+.ps-sheet-act .ps-wa-yes{background: #000000; display: flex; align-items: center; justify-content: center; gap: 8px;}
+.ps-wa-count{margin: -8px 0 16px; font-size: 12px; font-weight: 600; color: var(--ps-mute);}
+.ps-wa-count i{display: block; height: 3px; margin: 8px auto 0; width: 70%; border-radius: 999px; background: #e6e6e6; overflow: hidden; position: relative;}
+.ps-wa-count i::after{content: ''; position: absolute; inset: 0; background: #000000; transform-origin: left; animation: psWaBar var(--wa-dur, 5s) linear forwards;}
+@keyframes psWaBar{ from { transform: scaleX(1); } to { transform: scaleX(0); } }
+#psWaSheet{z-index: 8200;}
+@media (prefers-reduced-motion: reduce){
+.ps-wa-count i::after{animation: none;}
+}
+#view-clientportal.ps-page{background: #f5f5f5;}
+#view-clientportal .ps-top{flex-wrap: nowrap; gap: 8px 20px; padding: clamp(14px,2vw,22px) clamp(16px,2.4vw,32px) clamp(10px,1.4vw,16px);}
+.ps-brand{min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px;}
+#view-clientportal .ps-title{font-size: clamp(20px,1.7vw,26px); letter-spacing: -.025em;}
+#view-clientportal .ps-for{flex: none; max-width: 100%; text-align: left; order: 0; font-size: clamp(13px,1vw,15px); font-weight: 500; color: #6c6c6c;}
+#view-clientportal .ps-for b{color: #000; font-weight: 700;}
+#view-clientportal .ps-pkg{flex: none; font-size: 13px; gap: .5em; padding: 7px 14px; background: #fff; border: 1px solid var(--ps-line); border-radius: 999px; color: #3a3a3a;}
+#view-clientportal .ps-pkg b{color: #000;}
+#view-clientportal .ps-body{grid-template-columns: minmax(0,1fr) clamp(340px,27vw,420px); gap: clamp(14px,1.4vw,22px); padding: 0 clamp(16px,2.4vw,32px) clamp(14px,2vw,24px);}
+#view-clientportal .ps-panel{background: #fff; border: 1px solid var(--ps-line); border-radius: 24px;}
+#view-clientportal .ps-toolbar{position: relative; flex-wrap: nowrap; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--ps-line);}
+#view-clientportal .ps-scroll{padding: 14px;}
+.ps-hint{display: none; flex: 1; min-width: 0; font-size: 12.5px; color: var(--ps-mute);}
+@media (min-width: 1280px){
+.ps-hint{display: block;}
+}
+#view-clientportal .ps-seg{padding: 4px; background: #f0f0f0;}
+#view-clientportal .ps-seg button{height: 36px; min-height: 36px; padding: 0 16px; font-size: 13px;}
+button.ps-tool{flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border: 1px solid var(--ps-line); border-radius: 999px; background: #fff; color: #000; font: 700 13px 'Onest', 'Plus Jakarta Sans', sans-serif; cursor: pointer; transition: background .2s, border-color .2s;}
+button.ps-tool:hover, button.ps-tool[aria-expanded=true]{background: #f0f0f0;}
+@media (pointer: coarse){
+#view-clientportal .ps-seg button{height: 42px; min-height: 42px;}
+button.ps-tool{height: 50px;}
+}
+.ps-popwrap{position: relative; flex: none;}
+.ps-pop{display: none; position: absolute; right: 0; top: calc(100% + 10px); z-index: 30; width: min(340px, calc(100vw - 24px)); flex-direction: column; gap: 16px; padding: 18px; background: #fff; border: 1px solid var(--ps-line); border-radius: 22px; box-shadow: 0 28px 60px -20px rgba(0,0,0,.35);}
+.ps-pop.show{display: flex;}
+.ps-pop h4{margin: 0 0 8px; font-size: 12.5px; font-weight: 700; color: #6c6c6c;}
+.ps-pop .ps-seg{display: flex; width: 100%;}
+.ps-pop .ps-seg button{flex: 1; padding: 0 8px;}
+.ps-pop small{display: block; margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--ps-mute);}
+.ps-grid{--ps-min: 190px; --ps-rowh: 230px;}
+.ps-grid[data-sz=s]{--ps-min: 130px; --ps-rowh: 150px;}
+.ps-grid[data-sz=l]{--ps-min: 290px; --ps-rowh: 340px;}
+.ps-grid.is-fit{display: flex; flex-wrap: wrap; gap: 8px;}
+.ps-grid.is-fit::after{content: ''; flex-grow: 1000000;}
+.ps-grid.is-fit .ps-empty{flex: 1 0 100%;}
+.ps-grid.is-uni{display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--ps-min), 1fr)); gap: 10px;}
+#view-clientportal .ps-card{--r: 1.5; position: relative; padding: 0; background: none; border-radius: 0; box-shadow: none; transform: none;}
+#view-clientportal .ps-card:hover{transform: none; box-shadow: none;}
+.ps-grid.is-fit .ps-card{min-width: 0; flex-grow: calc(var(--r) * 100); flex-shrink: 1; flex-basis: calc(var(--r) * var(--ps-rowh));}
+#view-clientportal .ps-photo{aspect-ratio: var(--r); border-radius: 14px;}
+.ps-grid.is-uni .ps-photo{aspect-ratio: 4 / 5;}
+#view-clientportal .ps-photo img{object-position: center 25%;}
+.ps-photo::after{content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 0 var(--ps-blue); transition: box-shadow .15s ease;}
+.ps-card.on .ps-photo::after{box-shadow: inset 0 0 0 4px var(--ps-blue);}
+.ps-skel .ps-card-foot{display: none;}
+button.ps-pick{position: absolute; top: 8px; right: 8px; z-index: 2; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.95); background: rgba(0,0,0,.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s, transform .12s;}
+button.ps-pick svg{width: 18px; height: 18px; opacity: .6;}
+button.ps-pick:hover{background: rgba(0,0,0,.5); transform: scale(1.08);}
+.ps-card.on button.ps-pick{background: var(--ps-blue);}
+.ps-card.on button.ps-pick svg{opacity: 1;}
+button.ps-pick:focus-visible, button.ps-tool:focus-visible, .ps-seg button:focus-visible{outline: 3px solid rgba(0,0,0,.45); outline-offset: 2px;}
+@media (pointer: coarse){
+button.ps-pick{width: 42px; height: 42px;}
+button.ps-pick svg{width: 20px; height: 20px;}
+}
+.ps-nm{position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 12px 9px; font-size: 11.5px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; background: linear-gradient(to top, rgba(0,0,0,.55), transparent); opacity: 0; transition: opacity .18s ease;}
+.ps-photo:hover .ps-nm, .ps-card.on .ps-nm{opacity: 1;}
+@media (hover: none){
+.ps-nm{opacity: 1;}
+}
+#view-clientportal .ps-side{gap: 18px; padding: 18px; background: #fff; border: 1px solid var(--ps-line); border-radius: 24px; scrollbar-width: thin;}
+#view-clientportal .ps-sel-box{padding: 0; background: none; border-radius: 0;}
+.ps-sel-head{display: flex; align-items: baseline; justify-content: space-between; gap: 8px;}
+#view-clientportal .ps-sel-title{margin: 0; text-align: left; text-transform: none; font-size: 17px; letter-spacing: -.015em;}
+.ps-quota b{font-size: 22px; font-weight: 800; color: var(--ps-blue);}
+.ps-quota i{font-style: normal; font-size: 13px; font-weight: 600; color: var(--ps-mute); margin-left: 2px;}
+.ps-prog{height: 6px; margin: 10px 0 14px; border-radius: 999px; background: #ececec; overflow: hidden;}
+.ps-prog i{display: block; height: 100%; width: 0; border-radius: inherit; background: var(--ps-blue); transition: width .3s ease, background .3s ease;}
+.ps-prog.full i{background: var(--ps-green);}
+#view-clientportal .ps-sel-row{display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; max-height: 210px; overflow: auto; padding: 2px; scroll-snap-type: none;}
+#view-clientportal .ps-sel-empty{grid-column: 1 / -1; min-height: 92px; margin: 0;}
+.ps-th{position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: #ececec; cursor: zoom-in;}
+.ps-th img{display: block; width: 100%; height: 100%; object-fit: cover;}
+.ps-th button{position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.62); color: #fff; font-size: 14px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;}
+@media (pointer: coarse){
+.ps-th button{width: 28px; height: 28px;}
+}
+#view-clientportal button.ps-link{margin-top: 10px; font-size: 12.5px;}
+#view-clientportal .ps-form{display: block; padding: 0;}
+#view-clientportal .ps-fields{gap: 14px;}
+#view-clientportal .ps-lbl{margin-bottom: 6px; font-size: 12.5px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #6c6c6c;}
+#view-clientportal .ps-input{height: 44px; font-size: 13.5px; text-transform: none;}
+#view-clientportal .ps-select{height: 44px; font-size: 13.5px;}
+.ps-det{border: 1px solid var(--ps-line); border-radius: 16px; background: #fafafa;}
+.ps-det summary{list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 13px 14px; font-size: 13px; font-weight: 700;}
+.ps-det summary::-webkit-details-marker{display: none;}
+.ps-det summary i{color: var(--ps-mute); transition: transform .2s ease;}
+.ps-det[open] summary i{transform: rotate(180deg);}
+.ps-det .ps-textarea{border: 0; border-top: 1px solid var(--ps-line); border-radius: 0 0 16px 16px; min-height: 96px;}
+#view-clientportal button.ps-send{height: 52px; font-size: 14.5px;}
+.ps-lb-stage{--h: max(240px, calc(100dvh - 230px));}
+.ps-lb-card{border-radius: clamp(20px, 2vw, 32px);}
+button.ps-lb-enter{width: clamp(170px, 16vw, 260px); font-weight: 700;}
+button.ps-lb-enter[aria-pressed=true]{background: var(--ps-ink);}
+button.ps-lb-back{font-size: clamp(15px, 1.3vw, 20px);}
+.ps-lb-name{font-size: clamp(14px, 1.4vw, 24px);}
+.ps-lb-sub{font-size: clamp(11.5px, 1vw, 16px);}
+@media (max-width: 767px){
+.ps-lb-stage{--h: max(240px, calc(100dvh - 220px));}
+}
+@media (max-width: 1023px){
+#view-clientportal .ps-top{flex-wrap: wrap;}
+#view-clientportal .ps-panel{border-radius: 22px;}
+#view-clientportal .ps-toolbar{position: sticky; top: 0; z-index: 20; padding: 10px 12px; border-radius: 22px 22px 0 0; background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);}
+#view-clientportal .ps-scroll{padding: 10px;}
+#view-clientportal .ps-side{margin-top: 16px;}
+#view-clientportal .ps-sel-row{max-height: none;}
+}
+@media (max-width: 640px){
+.ps-grid{--ps-min: 150px; --ps-rowh: 170px;}
+.ps-grid[data-sz=s]{--ps-min: 100px; --ps-rowh: 110px;}
+.ps-grid[data-sz=l]{--ps-min: 280px; --ps-rowh: 300px;}
+.ps-grid.is-fit, .ps-grid.is-uni{gap: 6px;}
+#view-clientportal .ps-seg button{padding: 0 13px;}
+}
+@media (prefers-reduced-motion: reduce){
+button.ps-pick, .ps-prog i, .ps-nm{transition: none !important;}
+}
+.ps-logo{height: 52px; width: 52px; object-fit: contain; display: block; margin-bottom: 6px;}
+.ps-splash-logo{height: 110px; width: 110px; object-fit: contain; display: block; margin: 0 auto 14px;}
+.ps-act2{display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px;}
+.ps-act2 button{display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 12px; border: 1px solid #e6e6e6; border-radius: 999px; background: #fff; color: #000; font: 700 12.5px 'Onest', 'Plus Jakarta Sans', sans-serif; cursor: pointer; transition: background .2s;}
+.ps-act2 button:hover{background: #f0f0f0;}
+.ps-act2 button:disabled{opacity: .5; cursor: not-allowed;}
+@media (max-width: 420px){
+.ps-act2{grid-template-columns: 1fr;}
+}
+:root{--lime:#c6c6c6;--lime-2:#dedede;--lime-3:#f4f4f4;--forest:#000000;--forest-2:#000000;--shell:#eeeeee;--surf:#f9f9f9;--ink:#0B0B0B;--ease:cubic-bezier(.22,1,.36,1)}
+html body{font-family:'Onest','Plus Jakarta Sans',sans-serif;letter-spacing:-.005em}
+button, input, select, textarea{font-family:inherit}
+th{font-family:'Plus Jakarta Sans','Onest',sans-serif}
+h1, h2, h3{letter-spacing:-.02em}
+::-webkit-scrollbar-thumb{background:#d2d2d2}
+::-webkit-scrollbar-thumb:hover{background:#b1b1b1}
+html:not(.dark) body{background:var(--shell)}
+html:not(.dark) .bg-\[\#f9f9f9\]{background:var(--shell)!important}
+html:not(.dark) main{background:var(--surf)}
+html:not(.dark) main > div[id^=view-]:not(#view-clientportal){background:var(--surf)!important}
+@media(min-width:1024px){
+body:not(.ps-portal-on) main{margin:12px 12px 12px 0;border-radius:32px;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 20px 50px -30px rgba(0,0,0,.25)}
+}
+html:not(.dark) main > div[id^=view-]:not(#view-clientportal) section.bg-white{border-color:transparent!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 14px 30px -22px rgba(0,0,0,.18)!important}
+main section.bg-white{transition:transform .4s var(--ease),box-shadow .4s var(--ease)}
+html:not(.dark) .bg-\[\#181818\]{background:var(--forest)!important;color:#fff}
+main button{transition:transform .25s var(--ease),background .2s,box-shadow .25s,color .2s}
+main button:not(:disabled):hover{transform:translateY(-1px)}
+main button:not(:disabled):active{transform:scale(.95)}
+main input:not([type=checkbox]):not([type=radio]):not([type=range]), main select, main textarea{transition:border-color .2s,box-shadow .25s,background .2s}
+html:not(.dark) main input:not([type=checkbox]):not([type=radio]):not([type=range]):focus, html:not(.dark) main select:focus, html:not(.dark) main textarea:focus{border-color:#000000!important;box-shadow:0 0 0 4px rgba(198,198,198,.4)!important;outline:none}
+html:not(.dark) main select{border-radius:999px}
+input[type=checkbox], input[type=radio], input[type=range]{accent-color:#000000}
+html:not(.dark) tbody tr:hover{background:var(--lime-3)!important}
+@keyframes psUp{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes psFade{from{opacity:0}to{opacity:1}}
+@keyframes psShimmer{to{background-position:-200% 0}}
+main > div[id^=view-]:not(#view-clientportal):not(.hidden) > *{animation:psUp .65s var(--ease) both}
+main > div[id^=view-]:not(.hidden) > *:nth-child(2){animation-delay:.06s}
+main > div[id^=view-]:not(.hidden) > *:nth-child(3){animation-delay:.12s}
+main > div[id^=view-]:not(.hidden) > *:nth-child(4){animation-delay:.18s}
+main > div[id^=view-]:not(.hidden) > *:nth-child(5){animation-delay:.24s}
+main > div[id^=view-]:not(.hidden) > *:nth-child(n+6){animation-delay:.3s}
+tbody tr{animation:psFade .4s ease both}
+@media(prefers-reduced-motion:reduce){
+*, *::before, *::after{animation:none!important;transition:none!important}
+}
+:root{--muted:#5d5d5d;--muted-2:#717171;--chip:rgba(0,0,0,.08);--line:rgba(0,0,0,.09);
+  --d-shell:#0e0e0e;--d-surf:#131313;--d-card:#1a1a1a;--d-card2:#212121;--d-card3:#2a2a2a;
+  --d-line:rgba(255,255,255,.10);--d-line2:rgba(255,255,255,.06);
+  --d-t1:#f6f6f6;--d-t2:#d8d8d8;--d-t3:#b1b1b1;--d-t4:#999999;}
+main > div[id^=view-]:not(#view-clientportal){padding:clamp(16px,2vw,32px)!important;gap:clamp(16px,1.6vw,24px)}
+main h3 > i[class*="text-"]{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--chip);color:var(--forest)!important;font-size:12px}
+main section h2.text-base{font-size:17px!important;font-weight:700}
+main table{border-collapse:separate;border-spacing:0}
+main table thead{background:transparent!important}
+main table th{font-family:'Onest',sans-serif!important;font-size:12px!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important;color:var(--muted)!important;padding:14px 16px!important;border-bottom:1px solid var(--line)}
+main table td{padding:14px 16px!important;font-size:13px;vertical-align:middle;font-variant-numeric:tabular-nums}
+main table th:first-child, main table td:first-child{padding-left:20px!important}
+main table th:last-child, main table td:last-child{padding-right:20px!important}
+main table tbody tr{transition:background .2s}
+main table tbody tr td{border-bottom:1px solid var(--line)}
+main table tbody tr:last-child td{border-bottom:0}
+main table td span[class*="bg-"][class*="rounded"]{border-radius:999px!important;padding:4px 11px!important;font-weight:700!important;font-size:11.5px!important}
+main table td button[class*="rounded"]{border-radius:999px!important;min-height:32px}
+main table td i[class*="text-"]:not(.fa-whatsapp){font-size:13px}
+main input:not([type=checkbox]):not([type=radio]):not([type=range]), main select{min-height:42px;font-size:13px!important}
+html:not(.dark) main .text-neutral-500{color:var(--muted)}
+@keyframes pgBreathe{0%,100%{background-color:#e8e8e8}50%{background-color:#d8d8d8}}
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+html, body{overscroll-behavior-y:contain}
+button{-webkit-touch-callout:none}
+@media (max-width:1023px){
+html, body{height:100dvh}
+body{height:100dvh!important}
+body:not(.ps-portal-on) main > div[id^=view-]:not(#view-clientportal){padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+main > div[id^=view-]:not(.hidden):not(#view-clientportal){animation:psViewIn .3s var(--ease)}
+main button:active{transform:scale(.97)}
+}
+@keyframes psViewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (max-width:1023px) and (pointer:coarse){
+main :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){font-size:16px!important}
+#view-clientportal :is(input,select,textarea){font-size:16px}
+}
+:root{--ps-blue:#000000;--ps-ink:#000000;--ps-panel:#f9f9f9;--ps-line:rgba(0,0,0,.10);
+  --ps-mute:#717171;--ps-green:#000000;
+  --ps29-sh:0 1px 2px rgba(0,0,0,.04),0 14px 30px -22px rgba(0,0,0,.22);}
+#view-clientportal.ps-page{background:var(--surf,#f9f9f9);color:#0B0B0B;font-family:'Onest','Plus Jakarta Sans',sans-serif}
+@media (min-width:1024px){
+body.ps-portal-on main{margin:12px;border-radius:32px;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 20px 50px -30px rgba(0,0,0,.25)}
+}
+#view-clientportal .ps-top{align-items:center;padding:clamp(16px,2vw,26px) clamp(16px,2.4vw,32px) clamp(10px,1.4vw,16px)}
+#view-clientportal .ps-brand{display:grid;grid-template-columns:minmax(0,1fr);column-gap:14px;align-items:center;min-width:0}
+#view-clientportal .ps-logo{grid-row:1 / span 2;width:54px;height:54px;margin:0;padding:7px;border-radius:50%;background:#fff;object-fit:contain;box-shadow:var(--ps29-sh)}
+#view-clientportal .ps-title{align-self:end;font-size:clamp(21px,1.9vw,28px);font-weight:700;letter-spacing:-.035em;line-height:1.05;color:#000000}
+#view-clientportal .ps-for{align-self:start;margin-top:3px;font-size:13.5px;font-weight:500;color:#717171}
+#view-clientportal .ps-for b{color:#0B0B0B;font-weight:700}
+#view-clientportal .ps-pkg{background:#c6c6c6;border:0;color:#424242;font-weight:600;padding:9px 16px}
+#view-clientportal .ps-pkg b{color:#424242;font-weight:800}
+#view-clientportal .ps-panel, #view-clientportal .ps-side{background:#fff;border:0;border-radius:28px;box-shadow:var(--ps29-sh)}
+#view-clientportal .ps-toolbar{border-bottom:1px solid rgba(0,0,0,.08)}
+#view-clientportal .ps-hint{color:#717171}
+#view-clientportal .ps-seg{background:rgba(0,0,0,.08)}
+#view-clientportal .ps-seg button{color:#303030;font-weight:600}
+#view-clientportal .ps-seg button:hover:not(.on){background:rgba(0,0,0,.06)}
+#view-clientportal .ps-seg button.on{background:#000000;color:#fff;box-shadow:none}
+#view-clientportal .ps-seg button b{color:#000000}
+#view-clientportal .ps-seg button.on b{color:#f0f0f0}
+button.ps-tool{background:rgba(0,0,0,.08);border:0;color:#000000}
+button.ps-tool:hover{background:rgba(0,0,0,.14)}
+button.ps-tool[aria-expanded=true]{background:#000000;color:#f0f0f0}
+.ps-pop{border:0;border-radius:26px;box-shadow:0 30px 60px -24px rgba(0,0,0,.45)}
+.ps-pop h4{color:#5d5d5d}
+#view-clientportal .ps-photo{border-radius:18px}
+.ps-card.on .ps-photo::after{box-shadow:inset 0 0 0 4px #c6c6c6}
+.ps-card.on button.ps-pick{background:#c6c6c6;border-color:#fff;color:#424242}
+button.ps-pick:hover{background:rgba(0,0,0,.7)}
+.ps-card.on button.ps-pick:hover{background:#d4d4d4}
+.ps-th{border-radius:14px}
+.ps-th button{background:rgba(0,0,0,.85)}
+#view-clientportal .ps-sel-title{color:#000000;font-weight:700}
+.ps-quota b{color:#000000}
+.ps-quota i{color:#717171}
+.ps-prog{background:rgba(0,0,0,.10)}
+.ps-prog i{background:#000000}
+.ps-prog.full i{background:#000000}
+#view-clientportal button.ps-link{color:#000000}
+#view-clientportal button.ps-link:hover{color:#000000}
+#view-clientportal .ps-lbl{color:#5d5d5d}
+#view-clientportal .ps-input, #view-clientportal .ps-select{background:var(--surf,#f9f9f9);border:1px solid transparent;border-radius:999px;padding-left:18px;padding-right:18px;color:#0B0B0B}
+#view-clientportal .ps-input:focus, #view-clientportal .ps-select:focus, .ps-textarea:focus{border-color:#000000;box-shadow:0 0 0 4px rgba(198,198,198,.45)}
+.ps-extra{background:#f4f4f4;border:1px solid #dedede;border-radius:24px}
+.ps-extra-lbl{color:#000000}
+.ps-chip{background:#fff;border-color:#dedede;color:#000000}
+.ps-det{background:#fff;border:1px solid rgba(0,0,0,.10);border-radius:24px}
+.ps-det summary{color:#000000}
+.ps-det .ps-textarea{background:var(--surf,#f9f9f9);border-top-color:rgba(0,0,0,.08);border-radius:0 0 24px 24px}
+#view-clientportal button.ps-send{background:#000000;color:#fff;border-radius:999px;height:54px;box-shadow:0 14px 28px -14px rgba(0,0,0,.75)}
+#view-clientportal button.ps-send i{color:#f0f0f0}
+#view-clientportal button.ps-send:hover{background:#000000}
+.ps-act2 button{background:rgba(0,0,0,.08);border:0;color:#000000}
+.ps-act2 button:hover{background:rgba(0,0,0,.14)}
+.ps-mbar{background:#000000;border-radius:999px;padding:8px 8px 8px 22px;box-shadow:0 18px 40px -14px rgba(0,0,0,.6)}
+.ps-mbar button{background:#c6c6c6;color:#424242;border-radius:999px;font-weight:700}
+.ps-mbar button.alt{background:rgba(255,255,255,.14);color:#fff}
+.ps-mbar button.alt .bdg{background:#c6c6c6;color:#424242}
+.ps-splash{background:var(--surf,#f9f9f9)}
+.ps-splash .ps-splash-text{color:#000000}
+.ps-splash .ps-splash-text span{color:#717171}
+.ps-sp-bar{background:rgba(0,0,0,.10)}
+.ps-sp-bar i{background:linear-gradient(90deg,#000000,#c6c6c6)}
+.ps-sp-meta b{color:#000000}
+@keyframes psFrame{
+  0%,100%{background:rgba(0,0,0,.12);transform:translateY(0)}
+  30%{background:#c6c6c6;transform:translateY(-9px);box-shadow:0 12px 18px -10px rgba(0,0,0,.55)}
+  60%{background:rgba(0,0,0,.12);transform:translateY(0);box-shadow:none}
+}
+.ps-toast{background:#000000;border-radius:999px;padding:12px 22px}
+.ps-toast.warn{background:#000000}
+.ps-sheet-card{border-radius:32px}
+.ps-sheet-ico{background:#f4f4f4;color:#000000}
+.ps-sheet-card h3{color:#000000}
+.ps-sheet-act button{border-radius:999px}
+.ps-sheet-act .no{background:rgba(0,0,0,.08);color:#000000}
+.ps-sheet-act .yes:not(.ps-wa-yes){background:#000000;color:#fff}
+.ps-lb{background:radial-gradient(120% 90% at 50% 0%,#222222 0%,#141414 62%,#0d0d0d 100%);color:#f6f6f6;
+  padding:clamp(12px,2vw,24px) clamp(12px,2.4vw,32px) calc(clamp(12px,2vw,24px) + env(safe-area-inset-bottom,0px));
+  touch-action:none;}
+.ps-lb-top{gap:10px;position:relative;z-index:5}
+button.ps-lb-back{height:46px;padding:5px 18px 5px 5px;gap:10px;border-radius:999px;background:rgba(255,255,255,.10);color:#f6f6f6;font-size:14px;font-weight:700;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+button.ps-lb-back .ico{width:36px;height:36px;background:#c6c6c6;color:#424242}
+.ps-lb-count{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;background:#c6c6c6;color:#424242;font-size:13px;font-weight:700}
+.ps-lb-zoom{display:inline-flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ps-lb-zoom button{width:38px;height:38px;min-height:0;border:0;border-radius:50%;background:transparent;color:#f6f6f6;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background .2s,color .2s,transform .12s}
+.ps-lb-zoom button:hover{background:rgba(255,255,255,.14)}
+.ps-lb-zoom button:active{transform:scale(.92)}
+.ps-lb-zoom button.pct{width:auto;min-width:58px;padding:0 12px;border-radius:999px;font:700 12.5px 'Onest',sans-serif;font-variant-numeric:tabular-nums}
+.ps-lb.is-zoom .ps-lb-zoom button.pct{background:#c6c6c6;color:#424242}
+.ps-lb-stage{--h:max(240px,calc(100dvh - 190px));position:relative;gap:clamp(10px,2vw,28px)}
+.ps-cap{background:rgba(255,255,255,.08)}
+button.ps-dot{background:rgba(255,255,255,.88);color:#000000}
+button.ps-dot.on{background:#c6c6c6;color:#424242}
+.ps-lb-card{isolation:isolate;background:#1a1a1a;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px #000;touch-action:none;cursor:zoom-in}
+.ps-lb.is-zoom .ps-lb-card{cursor:grab}
+.ps-lb.is-drag .ps-lb-card{cursor:grabbing}
+.ps-lb-card > img{object-fit:contain;transform-origin:50% 50%;will-change:transform;max-width:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.ps-lb-card > img.anim{transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.ps-lb-ovl{transition:opacity .2s ease}
+.ps-lb.is-zoom .ps-lb-ovl{opacity:0;pointer-events:none}
+.ps-lb.is-zoom .ps-lb-stage{overflow:hidden}
+.ps-lb.is-zoom .ps-lb-card{overflow:visible;background:transparent;box-shadow:none}
+.ps-lb.is-zoom .ps-cap{opacity:0;pointer-events:none}
+.ps-lb-ctl{position:relative;z-index:5;gap:clamp(14px,4vw,40px);padding-top:clamp(10px,1.4vw,18px)}
+button.ps-lb-nav{width:clamp(48px,4vw,60px);height:clamp(48px,4vw,60px);background:rgba(255,255,255,.10);color:#f6f6f6;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+button.ps-lb-nav:hover{background:#c6c6c6;color:#424242}
+button.ps-lb-enter{width:clamp(180px,16vw,260px);height:clamp(48px,3.4vw,56px);background:#c6c6c6;color:#424242;font-weight:700}
+button.ps-lb-enter:hover{background:#d4d4d4}
+button.ps-lb-enter[aria-pressed=true]{background:rgba(255,255,255,.10);color:#f6f6f6;box-shadow:inset 0 0 0 1.5px #c6c6c6}
+.ps-lb button:focus-visible{outline:3px solid rgba(198,198,198,.6);outline-offset:2px}
+.ps-lb-hint{position:absolute;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);z-index:6;max-width:calc(100% - 24px);padding:9px 16px;border-radius:999px;background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#f6f6f6;font:600 12.5px 'Onest',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease}
+.ps-lb-hint.show{opacity:1;transform:translate(-50%,0)}
+.ps-lb-hint i{color:#f0f0f0;margin-right:8px}
+@media (max-width:767px){
+.ps-cap{display:none}
+.ps-lb-stage{--h:max(240px,calc(100dvh - 180px));gap:0}
+.ps-lb-card{border-radius:24px}
+.ps-lb-hint{font-size:12px}
+}
+@media (max-width:640px){
+.ps-lb:not(.is-zoom) .ps-lb-zoom{visibility:hidden}
+.ps-lb-zoom button:not(.pct){display:none}
+.ps-lb-zoom{padding:3px}
+button.ps-lb-back{padding:5px}
+button.ps-lb-back span:last-child{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+.ps-lb-card > img.anim, .ps-lb-hint{transition:none!important}
+}
+:root{--k-bg:#fff;--k-soft:#f6f6f6;--k-line:#e9e9e9;--k-ink:#1c1c1c;--k-mut:#818181;--k-acc:#000000;--k-lime:#c6c6c6;--k-pos:#6e6e6e;--k-neg:#787878}
+html body, html body *:not([class*="fa-"]):not(.fa):not(.fas):not(.far):not(.fab){font-family:'Onest',system-ui,sans-serif!important}
+html body{font-variant-numeric:tabular-nums}
+@keyframes v41in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+[id^="view-"]:not(.hidden):not(#view-clientportal){animation:v41in .42s cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:reduce){
+[id^="view-"]{animation:none!important;transition:none!important}
+}
+:root{--h-card:#fff;--h-tile:#efefef;--h-lime:#c6c6c6;--h-ink:#242424;--h-mut:#727272;--h-track:#e3e3e3}
+@media(min-width:1024px){
+html body{height:100vh;height:100dvh}
+html body main>div[id^="view-"][class*="md:p-6"]{padding:16px 20px!important}
+}
+
+/* ===== GERBANG MASUK (form Link Drive) ===== */
+.ps-gate{position:fixed;inset:0;z-index:5500;display:none;align-items:center;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:#f9f9f9;font-family:'Onest','Plus Jakarta Sans',sans-serif;color:#0B0B0B}
+html.ps-gate-on .ps-gate{display:flex}
+.ps-gate, .ps-gate *, .ps-gate *::before, .ps-gate *::after{box-sizing:border-box}
+.ps-gate-card{width:min(460px,100%);margin:auto;background:#fff;border-radius:32px;padding:clamp(22px,4.5vw,34px);box-shadow:0 1px 2px rgba(0,0,0,.04),0 24px 50px -28px rgba(0,0,0,.35);animation:psViewIn .45s cubic-bezier(.2,.8,.2,1) both}
+.ps-gate-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.ps-gate-logo{width:54px;height:54px;padding:7px;border-radius:50%;background:#fff;object-fit:contain;box-shadow:0 1px 2px rgba(0,0,0,.04),0 14px 30px -22px rgba(0,0,0,.22);flex:none}
+.ps-gate-title{margin:0;font-size:clamp(22px,5vw,27px);font-weight:700;letter-spacing:-.035em;line-height:1.05;color:#000000}
+.ps-gate-by{margin-top:3px;font-size:13px;font-weight:500;color:#717171}
+.ps-gate-sub{margin:14px 0 20px;font-size:13.5px;line-height:1.55;color:#5d5d5d}
+.ps-gate-fields{display:flex;flex-direction:column;gap:14px}
+.ps-gate-lbl{display:block;margin-bottom:6px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#5d5d5d}
+.ps-gate-in{display:block;width:100%;height:48px;padding:0 18px;border-radius:999px;border:1px solid transparent;background:#f9f9f9;color:#0B0B0B;font:inherit;font-size:16px;font-weight:600;outline:none;-webkit-appearance:none;appearance:none;transition:border-color .2s ease,box-shadow .2s ease}
+.ps-gate-in::placeholder{color:#9c9c9c;font-weight:500}
+.ps-gate-in:focus{border-color:#000000;box-shadow:0 0 0 4px rgba(198,198,198,.45)}
+.ps-gate-in.is-err{border-color:#000000;box-shadow:0 0 0 4px rgba(0,0,0,.12)}
+.ps-gate-st{display:none;align-items:flex-start;gap:8px;margin:8px 4px 0;font-size:12.5px;line-height:1.45;color:#5d5d5d}
+.ps-gate-st[data-k]{display:flex}
+.ps-gate-st i{margin-top:2px;flex:none}
+.ps-gate-st[data-k="ok"]{color:#000000}
+.ps-gate-st[data-k="warn"]{color:#000000}
+.ps-gate-st[data-k="err"]{color:#000000}
+.ps-gate-hint{margin:8px 4px 0;font-size:12px;line-height:1.45;color:#8e8e8e}
+.ps-gate-go{margin-top:22px;width:100%;height:54px;border:0;border-radius:999px;background:#000000;color:#fff;font:inherit;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:0 14px 28px -14px rgba(0,0,0,.75);touch-action:manipulation;transition:background .2s ease,transform .15s ease}
+.ps-gate-go i{color:#f0f0f0}
+.ps-gate-go:hover{background:#000000}
+.ps-gate-go:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){.ps-gate-card{animation:none}.ps-gate-go{transition:none}}
+
+/* ===== MODE ADMIN (gembok kiri bawah) ===== */
+.ps-admin-btn{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:7900;width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.10);color:#000000;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.5;transition:opacity .2s ease,background .2s ease,color .2s ease,transform .15s ease;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+.ps-admin-btn:hover,.ps-admin-btn:focus-visible{opacity:1;background:#c6c6c6}
+.ps-admin-btn:focus-visible{outline:3px solid rgba(0,0,0,.35);outline-offset:2px}
+.ps-admin-btn:active{transform:scale(.92)}
+.ps-admin-btn.on{opacity:1;background:#000000;color:#f0f0f0}
+@media (pointer:coarse){.ps-admin-btn{width:40px;height:40px}}
+@media (max-width:1023px){body.ps-portal-on .ps-admin-btn{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
+.ps-adm-card{width:min(520px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;text-align:left;-webkit-overflow-scrolling:touch}
+.ps-adm-card .ps-sheet-ico{margin:0 0 12px}
+.ps-adm-card>p{margin-bottom:16px}
+.ps-adm-x{position:absolute;top:14px;right:14px;width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.08);color:#000000;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ps-adm-x:hover{background:rgba(0,0,0,.14)}
+.ps-adm-head,.ps-adm-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 40px;gap:8px;align-items:center}
+.ps-adm-head{margin:0 0 6px;padding:0 6px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#5d5d5d}
+.ps-adm-head span:nth-child(2){text-align:center}
+.ps-adm-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.ps-adm-in{display:block;width:100%;height:44px;min-height:0;padding:0 16px;border:1px solid transparent;border-radius:999px;background:#f9f9f9;color:#0B0B0B;font:inherit;font-size:16px;font-weight:600;outline:none;-webkit-appearance:none;appearance:none;transition:border-color .2s ease,box-shadow .2s ease}
+.ps-adm-in:focus{border-color:#000000;box-shadow:0 0 0 4px rgba(198,198,198,.45)}
+.ps-adm-num{padding:0 8px;text-align:center}
+.ps-adm-del{width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.08);color:#000000;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.ps-adm-del:hover{background:rgba(0,0,0,.16)}
+.ps-adm-add,.ps-adm-tools button{height:44px;min-height:0;border:0;border-radius:999px;background:rgba(0,0,0,.08);color:#000000;font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;transition:background .2s ease}
+.ps-adm-add:hover,.ps-adm-tools button:hover{background:rgba(0,0,0,.14)}
+.ps-adm-add{width:100%;margin:0 0 12px}
+.ps-adm-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.ps-adm-note{margin:0 0 14px!important;padding:12px 14px;border-radius:18px;background:#f4f4f4;font-size:12px!important;line-height:1.55!important;color:#3f3f3f!important}
+.ps-adm-pin{margin:0 0 6px;text-align:center;letter-spacing:.4em;font-size:20px;font-weight:700}
+.ps-adm-err{min-height:1.4em;margin:0 0 14px;font-size:12.5px;font-weight:600;color:#000000}
+
+.ps-wordmark{display:block;height:auto;width:auto;max-width:100%;object-fit:contain;-webkit-user-drag:none;user-select:none}
+#view-clientportal .ps-title{display:flex;align-items:center;line-height:1}
+#view-clientportal .ps-title .ps-wordmark{height:clamp(46px,4vw,62px)}
+.ps-gate-title{line-height:1}
+.ps-gate-title .ps-wordmark{height:clamp(72px,17vw,96px)}
+.ps-splash-logo-img{display:block;height:clamp(84px,18vw,120px);width:auto;max-width:78vw;margin:0 auto 14px}
+.ps-splash .ps-splash-text{font-size:clamp(12px,3.4vw,16px)!important;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.ps-splash .ps-splash-text span{font-weight:500}
+
+/* ===== Timeless: dropdown paket + nama paket panjang ===== */
+.ps-gate-sel{padding-right:44px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 18px center}
+#portalPkgName{overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+#view-clientportal .ps-pkg{min-width:0;max-width:100%}
+
+/* ===== LUMINA wordmark (teks) ===== */
+.ps-lumina{display:block;font-family:'Onest','Plus Jakarta Sans',sans-serif;font-weight:800;letter-spacing:.14em;line-height:1;color:#000000;white-space:nowrap}
+#view-clientportal .ps-title .ps-lumina{font-size:clamp(24px,2.4vw,34px)}
+.ps-gate-title .ps-lumina{font-size:clamp(30px,8vw,40px);margin-bottom:6px}
+.ps-lumina-splash{font-size:clamp(38px,10vw,60px);text-align:center;margin:0 auto 14px}
+</style>
+</head>
+<body class="flex h-screen overflow-hidden bg-neutral-100">
+    <!-- ===== GERBANG MASUK: form sebelum membuka Photo Selector ===== -->
+    <div id="psGate" class="ps-gate" role="dialog" aria-modal="true" aria-labelledby="psGTitle">
+        <form class="ps-gate-card" id="psGForm" novalidate autocomplete="off" onsubmit="psGateSubmit(event)">
+            <div class="ps-gate-head">
+                <div>
+                    <h1 class="ps-gate-title" id="psGTitle"><span class="ps-lumina">LUMINA</span></h1>
+                    <div class="ps-gate-by">Photo Selector</div>
+                </div>
+            </div>
+            <p class="ps-gate-sub">Tempel link folder Google Drive foto kakak. Nama, universitas, dan tanggal pemotretan akan terisi otomatis dari nama folder.</p>
+            <div class="ps-gate-fields">
+                <div>
+                    <label class="ps-gate-lbl" for="psGLink">Link Drive</label>
+                    <input type="url" id="psGLink" class="ps-gate-in" inputmode="url" placeholder="https://drive.google.com/drive/folders/..." autocapitalize="off" autocorrect="off" spellcheck="false" oninput="psGateOnLink()">
+                    <div class="ps-gate-st" id="psGStatus" role="status" aria-live="polite"></div>
+                    <p class="ps-gate-hint">Format nama folder: Tanggal - Nama - Universitas, contoh 11 - Dava - UGM.</p>
+                </div>
+                <div>
+                    <label class="ps-gate-lbl" for="psGNama">Nama</label>
+                    <input type="text" id="psGNama" class="ps-gate-in" placeholder="Nama lengkap" autocomplete="off">
+                </div>
+                <div>
+                    <label class="ps-gate-lbl" for="psGUniv">Universitas</label>
+                    <input type="text" id="psGUniv" class="ps-gate-in" placeholder="Contoh: UGM" autocomplete="off">
+                </div>
+                <div>
+                    <label class="ps-gate-lbl" for="psGTgl">Tanggal Pemotretan</label>
+                    <input type="date" id="psGTgl" class="ps-gate-in">
+                </div>
+                <div>
+                    <label class="ps-gate-lbl" for="psGMax">Jumlah Edit Maksimal</label>
+                    <input type="number" id="psGMax" class="ps-gate-in" min="1" max="999" step="1" inputmode="numeric" placeholder="Contoh: 30" autocomplete="off">
+                    <p class="ps-gate-hint">Isi sesuai jumlah edit yang kakak dapat. Tambahan foto bisa lewat Extra Edit.</p>
+                </div>
+            </div>
+            <button type="submit" class="ps-gate-go"><i class="fa-solid fa-images"></i> Buka Photo Selector</button>
+        </form>
+    </div>
+    <!-- ===== SPLASH / LOADING ===== -->
+    <div id="psSplash" class="ps-splash" role="status" aria-live="polite">
+        <div><div class="ps-lumina ps-lumina-splash">LUMINA</div><div class="ps-splash-text">Photo Selector</div></div>
+        <div class="ps-sp-bottom">
+            <div class="ps-sp-msg" id="psSplashMsg">Menyiapkan galeri...</div>
+            <div class="ps-sp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="psSplashBarWrap"><i id="psSplashBar"></i></div>
+            <div class="ps-sp-meta"><b id="psSplashPct">0%</b><span id="psSplashSub">Menyambungkan...</span></div>
+            <div class="ps-sp-tip" id="psSplashTip"></div>
+        </div>
+    </div>
+    <!-- Loading Overlay Google Drive -->
+    <div id="loadingOverlayDrive" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <div class="text-base font-extrabold text-black" id="driveOverlayMsg">Menyiapkan Galeri Foto...</div>
+        <div class="text-xs text-neutral-500 max-w-xs" id="driveOverlaySub">Sedang menghubungkan ke Google Drive secara aman.</div>
+        <div class="ps-ind" aria-hidden="true"><i></i></div>
+    </div>
+
+    <!-- ===== PREVIEW FOTO (LIGHTBOX) ===== -->
+    <div id="lightbox" class="ps-lb" onclick="handleLightboxBackgroundClick(event)" role="dialog" aria-modal="true" aria-label="Preview foto">
+        <div class="ps-lb-top">
+            <button type="button" class="ps-lb-back" onclick="closeLightbox()" aria-label="Kembali ke galeri (Esc)">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></span>
+                <span>Kembali ke galeri</span>
+            </button>
+            <div class="ps-lb-zoom" id="lbZoomBar" role="group" aria-label="Zoom foto">
+                <button type="button" onclick="lbZoomBy(1/1.5)" aria-label="Perkecil foto (-)"><i class="fa-solid fa-minus"></i></button>
+                <button type="button" class="pct" id="lbZoomPct" onclick="lbZoomReset()" aria-label="Kembalikan ke ukuran awal (0)">100%</button>
+                <button type="button" onclick="lbZoomBy(1.5)" aria-label="Perbesar foto (+)"><i class="fa-solid fa-plus"></i></button>
+            </div>
+            <div class="ps-lb-count">Terpilih <span id="lbSelectedCount">0</span></div>
+        </div>
+
+        <div class="ps-lb-stage" id="lbStage"></div>
+        <div class="ps-lb-hint" id="lbHint" aria-hidden="true"></div>
+
+        <div class="ps-lb-ctl">
+            <button type="button" class="ps-lb-nav" onclick="prevSlide()" aria-label="Foto sebelumnya">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+            </button>
+            <button type="button" id="lbSelectBtn" class="ps-lb-enter" onclick="toggleSelectCurrentPreview(event)">Pilih foto ini</button>
+            <button type="button" class="ps-lb-nav" onclick="nextSlide()" aria-label="Foto berikutnya">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+        </div>
+    </div>
+<div class="w-full h-full bg-[#f9f9f9] flex flex-col lg:flex-row overflow-hidden relative">
+<main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-white">
+
+<div id="view-clientportal" class="flex-1 flex flex-col h-full ps-page">
+                <header class="ps-top">
+                    <div class="ps-brand">
+                        <h1 class="ps-title"><span class="ps-lumina">LUMINA</span></h1>
+                        <div class="ps-for">for <b id="portalClientHeader">(Nama Client)</b></div>
+                    </div>
+                </header>
+
+                <div class="ps-body">
+                    <section class="ps-panel" id="portalPanel">
+                        <div class="ps-toolbar" id="psToolbar">
+                            <div class="ps-seg" role="group" aria-label="Tampilan galeri">
+                                <button type="button" id="psTbAll" class="on" onclick="switchPortalTab('gallery')">Semua <b id="psTbAllN">0</b></button>
+                                <button type="button" id="psTbSel" onclick="switchPortalTab('preview')">Terpilih <b id="psTbSelN">0</b></button>
+                            </div>
+                            <span class="ps-hint">Ketuk foto untuk memperbesar. Ketuk tanda centang untuk memilih.</span>
+                            <div class="ps-popwrap">
+                                <button type="button" class="ps-tool" id="psPopBtn" aria-expanded="false" aria-controls="psPop" onclick="psPop()"><i class="fa-solid fa-sliders"></i> Tampilan</button>
+                                <div class="ps-pop" id="psPop" role="dialog" aria-label="Atur tampilan galeri">
+                                    <div>
+                                        <h4>Ukuran foto</h4>
+                                        <div class="ps-seg" role="group" aria-label="Ukuran foto">
+                                            <button type="button" data-szb="s" onclick="psSetView('sz','s')">Kecil</button>
+                                            <button type="button" data-szb="m" onclick="psSetView('sz','m')">Sedang</button>
+                                            <button type="button" data-szb="l" onclick="psSetView('sz','l')">Besar</button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <h4>Cara menampilkan</h4>
+                                        <div class="ps-seg" role="group" aria-label="Cara menampilkan">
+                                            <button type="button" data-modeb="fit" onclick="psSetView('mode','fit')">Utuh</button>
+                                            <button type="button" data-modeb="uni" onclick="psSetView('mode','uni')">Seragam</button>
+                                        </div>
+                                        <small>Utuh menampilkan seluruh foto tanpa terpotong. Seragam membuat semua kotak sama besar.</small>
+                                    </div>
+                                    <div>
+                                        <h4>Urutan nama file</h4>
+                                        <div class="ps-seg" role="group" aria-label="Urutkan nama foto">
+                                            <button type="button" data-sort="orig" class="on" onclick="psSetSort('orig')">Asli</button>
+                                            <button type="button" data-sort="asc" onclick="psSetSort('asc')">A&ndash;Z</button>
+                                            <button type="button" data-sort="desc" onclick="psSetSort('desc')">Z&ndash;A</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ps-scroll" id="portalScroll">
+                            <div id="portalPhotoGrid" class="ps-grid is-uni" data-sz="l">
+                                <div class="ps-empty">Sedang memuat foto dari Google Drive...</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <aside class="ps-side" id="psSide">
+                        <div class="ps-sel-box" id="psSelBox">
+                            <div class="ps-sel-head">
+                                <h2 class="ps-sel-title">Foto terpilih</h2>
+                                <div class="ps-quota"><b id="portalSelectedCount">0</b><i id="portalMaxCount">/20</i></div>
+                            </div>
+                            <div class="ps-prog"><i id="psProg"></i></div>
+                            <div id="portalPreviewGrid" class="ps-sel-row"></div>
+                            <button type="button" id="portalFilterBtn" class="ps-link" onclick="togglePortalFilter()">Lihat Pilihan Saya</button>
+                        </div>
+
+                        <div class="ps-form">
+                            <div class="ps-fields">
+                                <div>
+                                    <label class="ps-lbl" for="portalInputNama">Nama Client</label>
+                                    <input type="text" id="portalInputNama" class="ps-input" autocomplete="off" oninput="psSyncHeader()">
+                                </div>
+                                <div>
+                                    <label class="ps-lbl" for="portalInputUniv">Universitas</label>
+                                    <input type="text" id="portalInputUniv" class="ps-input" autocomplete="off" oninput="psSyncHeader()">
+                                </div>
+                                <div>
+                                    <label class="ps-lbl" for="portalInputTanggal">Tanggal pemotretan</label>
+                                    <input type="date" id="portalInputTanggal" class="ps-input">
+                                </div>
+                                <div hidden>
+                                    <label class="ps-lbl" for="portalMaxInput">Jumlah edit maksimal</label>
+                                    <input type="number" id="portalMaxInput" class="ps-input" min="1" max="999" step="1" inputmode="numeric" oninput="psSetMax(this.value, true)">
+                                </div>
+                                <div class="ps-extra">
+                                    <div class="ps-extra-head">
+                                        <label class="ps-extra-lbl" for="portalExtraEditSelect"><i class="fa-solid fa-wand-magic-sparkles"></i> Extra edit foto</label>
+                                        <span class="ps-chip">+Rp100.000 / 10 Foto</span>
+                                    </div>
+                                    <select id="portalExtraEditSelect" class="ps-select" onchange="calculateExtraEditCost()">
+                                        <option value="0">Tidak Ada Extra Edit</option>
+                                        <option value="10">+10 Foto Extra (Rp100.000)</option>
+                                        <option value="20">+20 Foto Extra (Rp200.000)</option>
+                                        <option value="30">+30 Foto Extra (Rp300.000)</option>
+                                        <option value="40">+40 Foto Extra (Rp400.000)</option>
+                                        <option value="50">+50 Foto Extra (Rp500.000)</option>
+                                    </select>
+                                </div>
+                                <details class="ps-det">
+                                    <summary>Foto yang dipilih (daftar nama file) <i class="fa-solid fa-chevron-down"></i></summary>
+                                    <textarea id="portalInputFile" class="ps-textarea" placeholder="Belum ada foto terpilih. Ketuk tanda centang pada foto di galeri."></textarea>
+                                </details>
+                                <button type="button" class="ps-send" id="psSendBtn" onclick="submitClientPortalChoice()">
+                                    <i class="fa-solid fa-paper-plane"></i> Kirim Pilihan Foto
+                                </button>
+                                <div class="ps-act2">
+                                    <button type="button" id="psBtnDownload" onclick="psDownloadPhotos()"><i class="fa-solid fa-cloud-arrow-down"></i> Download Photos</button>
+                                </div>
+                                <p id="portalSendStatus" role="status" aria-live="polite" style="margin:0 2px;font-size:12.5px;line-height:1.5;color:#535353;display:none"></p>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+
+            </div>
+</main>
+</div>
+    <!-- ===== BAR BAWAH HP (di luar area scroll supaya tap di iOS Safari akurat) ===== -->
+    <div class="ps-mbar" id="psMbar">
+        <div><div class="t">Foto terpilih</div><div class="n" id="psMbarCount">0 / 20</div></div>
+        <div class="ps-mbar-act">
+            <button type="button" class="alt" onclick="psGoSelected()"><i class="fa-solid fa-images"></i> Terpilih <span class="bdg" id="psMbarBdg">0</span></button>
+            <button type="button" onclick="psGoSend()"><i class="fa-solid fa-paper-plane"></i> Kirim</button>
+        </div>
+    </div>
+    <div class="ps-toast" id="psToast" role="status" aria-live="polite"></div>
+    <div class="ps-sheet" id="psSheet" role="dialog" aria-modal="true" aria-labelledby="psSheetTitle">
+        <div class="ps-sheet-bg" id="psSheetBg"></div>
+        <div class="ps-sheet-card">
+            <div class="ps-sheet-ico"><i class="fa-solid fa-paper-plane"></i></div>
+            <h3 id="psSheetTitle">Kirim pilihan foto?</h3>
+            <p id="psSheetMsg"></p>
+            <div class="ps-sheet-act">
+                <button type="button" class="no" id="psSheetNo">Batal</button>
+                <button type="button" class="yes" id="psSheetYes">Ya, Kirim</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== POPUP: konfirmasi ke Admin via WhatsApp ===== -->
+    <div class="ps-sheet" id="psWaSheet" role="dialog" aria-modal="true" aria-labelledby="psWaTitle">
+        <div class="ps-sheet-bg" id="psWaBg"></div>
+        <div class="ps-sheet-card">
+            <div class="ps-sheet-ico ps-wa-ico"><i class="fa-brands fa-whatsapp"></i></div>
+            <h3 id="psWaTitle">Pilihan foto terkirim!</h3>
+            <p>Satu langkah lagi: kabari Admin LUMINA lewat WhatsApp bahwa kakak sudah mengisi foto pilihan untuk diedit. Pesan sudah kami siapkan, tinggal tekan <b>Kirim</b> di WhatsApp.</p>
+            <div class="ps-wa-count" id="psWaCount"></div>
+            <div class="ps-sheet-act">
+                <button type="button" class="no" id="psWaLater">Nanti saja</button>
+                <button type="button" class="yes ps-wa-yes" id="psWaOpen"><i class="fa-brands fa-whatsapp"></i> Buka WhatsApp</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+
+        const GAS_WEB_APP_DRIVE = 'https://script.google.com/macros/s/AKfycbxpBuXnKSADAOnncRYMRzrv3V2-Aw_H05nfbVdh_5y5o0jFrX6eF9-KhTsErN1o1JrxiQ/exec';
+        // =====================================================================
+        // PENGATURAN GOOGLE FORM
+        // Tempel link Google Form di GOOGLE_FORM_URL (boleh link .../viewform atau .../formResponse).
+        // Selama masih kosong, tombol Kirim hanya membuka WhatsApp Admin (data belum masuk ke Form).
+        // =====================================================================
+        const GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfRIA-4A083eFG-PNey1nl-NHsuyZWVfXHq46K8AXmSxxrgMg/viewform?usp=dialog';
+        const PS_ENTRY = {
+            // ID kolom form LUMINA Photo Selector
+            nama: 'entry.52963510',   // Nama (Short Answer)
+            univ: 'entry.1607019863',   // Universitas (Short Answer)
+            tgl:  'entry.1327544489',    // Tanggal Pemotretan
+            foto: 'entry.1867573094'    // Foto yang dipilih (Paragraf: daftar nama file)
+        };
+        const PS_FORM_READY = Object.values(PS_ENTRY).every(v => /^entry\.\d+$/.test(v));
+        // Jumlah edit maksimal bawaan (bisa diubah client lewat form)
+        const PS_PACKAGES = [];
+        const PS_DEFAULT_PKG = '';
+        const PS_DEFAULT_MAX = 30;
+        const psPkgById = (id) => PS_PACKAGES.find(p => p.id === id) || null;
+        window.psPkgId = '';
+        // nama paket yang tampil: hanya jika jumlah edit masih sama dengan paketnya
+        function psCurPkg() { const p = psPkgById(window.psPkgId); return (p && p.max === portalMaxPhotoCount) ? p : null; }
+let drivePhotosList = [];
+let driveSelectedIds = new Set();
+let currentLbIndex = 0;
+let currentZoomLb = 1;
+let portalMaxPhotoCount = 30;
+let submitted = false;
+let psActiveTab = 'all';
+let lbPhotosList = [];
+let lbCurrentMode = 'all';
+let currentView = 'clientportal';   // halaman mandiri: hanya ada tampilan portal klien
+        // =====================================================================
+        // PHOTO SELECTOR CLIENT PORTAL (redesign): splash · galeri · foto terpilih
+        // =====================================================================
+        const PS_IMG = (id, s) => `https://lh3.googleusercontent.com/d/${id}=s${s}`;
+        let portalFilterSelected = false;
+        let psSplashT0 = 0; // 0 = dihitung sejak halaman mulai dimuat
+
+        // ---------- LOADING interaktif: progres nyata + pesan bergilir + tips ----------
+        const PS_TIPS = [
+            'Ketuk foto untuk melihat versi besarnya.',
+            'Ketuk tanda centang di foto untuk memilih favorit kakak.',
+            'Di layar preview, geser kiri/kanan untuk pindah foto.',
+            'Tombol Tampilan mengatur ukuran foto dan urutan nama.',
+            'Tab "Terpilih" menampilkan semua foto yang sudah dipilih.'
+        ];
+        const psLoad = { pct: 0, cap: 0, base: 0, tick: null, tipT: null, tipI: 0 };
+        const psEl = (id) => document.getElementById(id);
+        function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+        function psPaint() {
+            const p = Math.min(100, Math.round(psLoad.pct));
+            const bar = psEl('psSplashBar'); if (bar) bar.style.width = p + '%';
+            const num = psEl('psSplashPct'); if (num) num.textContent = p + '%';
+            const wrap = psEl('psSplashBarWrap'); if (wrap) wrap.setAttribute('aria-valuenow', p);
+        }
+        function psSwapText(id, txt) {
+            const el = psEl(id);
+            if (!el || el.textContent === txt) return;
+            el.classList.add('out');
+            setTimeout(() => { el.textContent = txt; el.classList.remove('out'); }, 180);
+        }
+        function psLoadStage(cap, msg, sub) {
+            psLoad.cap = Math.max(psLoad.cap, cap);
+            psLoad.base = Math.max(psLoad.base, cap);
+            if (msg) psSwapText('psSplashMsg', msg);
+            if (sub != null) { const el = psEl('psSplashSub'); if (el) el.textContent = sub; }
+        }
+        function psLoadStop() { clearInterval(psLoad.tick); clearInterval(psLoad.tipT); psLoad.tick = psLoad.tipT = null; }
+        function psLoadStart() {
+            psLoadStop();
+            psLoad.pct = 0; psLoad.cap = 14; psLoad.base = 14; psLoad.tipI = Math.floor(Math.random() * PS_TIPS.length);
+            const sp = psEl('psSplash'); if (sp) sp.classList.remove('ps-done');
+            const m = psEl('psSplashMsg'); if (m) m.textContent = 'Menghubungkan ke Google Drive...';
+            const sub = psEl('psSplashSub'); if (sub) sub.textContent = 'Menyambungkan...';
+            const tip = psEl('psSplashTip'); if (tip) tip.textContent = PS_TIPS[psLoad.tipI];
+            psPaint();
+            psLoad.tick = setInterval(() => {
+                if (psLoad.pct < psLoad.cap) psLoad.pct = Math.min(psLoad.cap, psLoad.pct + Math.max(.3, (psLoad.cap - psLoad.pct) * .1));
+                else if (psLoad.cap < Math.min(95, psLoad.base + 8)) psLoad.cap += .12;   // tetap "bergerak" saat menunggu jaringan
+                psPaint();
+            }, 120);
+            psLoad.tipT = setInterval(() => { psLoad.tipI = (psLoad.tipI + 1) % PS_TIPS.length; psSwapText('psSplashTip', PS_TIPS[psLoad.tipI]); }, 2800);
+        }
+        function psLoadFinish() {
+            psLoad.cap = psLoad.base = 100; psLoad.pct = 100; psPaint();
+            const sp = psEl('psSplash'); if (sp) sp.classList.add('ps-done');
+            psSwapText('psSplashMsg', 'Galeri siap!');
+            const sub = psEl('psSplashSub'); if (sub) sub.textContent = 'Selamat memilih';
+            clearInterval(psLoad.tipT); psLoad.tipT = null;
+        }
+
+        function psShowSplash() {
+            psSplashT0 = performance.now();
+            document.documentElement.classList.add('ps-boot');
+            psLoadStart();
+        }
+        function psHideSplash() {
+            psLoadFinish();
+            const wait = Math.max(0, 1300 - (performance.now() - psSplashT0)) + 450; // minimal ±1,3 dtk + jeda "100%"
+            setTimeout(() => {
+                document.documentElement.classList.remove('ps-boot');
+                psLoadStop();
+                psEnterAnim();
+            }, wait);
+        }
+        function psEnterAnim() {
+            const g = psEl('portalPhotoGrid'); if (!g) return;
+            g.classList.remove('ps-enter'); void g.offsetWidth; g.classList.add('ps-enter');
+            clearTimeout(g._t); g._t = setTimeout(() => g.classList.remove('ps-enter'), 1500);
+        }
+        function psRenderSkeleton() {
+            const g = psEl('portalPhotoGrid'); if (!g) return;
+            g.innerHTML = Array.from({ length: 6 }, () => `
+                <article class="ps-card ps-skel" aria-hidden="true">
+                    <div class="ps-photo"></div>
+                    <div class="ps-card-foot"><span class="ps-skel-line"></span><span class="ps-skel-pill"></span></div>
+                </article>`).join('');
+        }
+        // halaman dibuka lewat link portal: splash sudah tampil dari <head>, nyalakan progresnya sekarang
+        if (document.documentElement.classList.contains('ps-boot')) psLoadStart();
+        function psMarkLoaded(root) {
+            root.querySelectorAll('img').forEach(im => {
+                if (im.complete && im.naturalWidth) { im.classList.add('ok'); im.parentNode.classList.add('loaded'); }
+            });
+        }
+        // splash baru ditutup setelah foto-foto pertama selesai dimuat (progres ikut bergerak)
+        function psHideSplashWhenImages() {
+            const imgs = [...document.querySelectorAll('#portalPhotoGrid .ps-photo img')].slice(0, 6);
+            let done = false;
+            const fin = () => { if (!done) { done = true; psHideSplash(); } };
+            if (!imgs.length) return fin();
+            const total = imgs.length; let left = total;
+            psLoadStage(66, 'Memuat foto pertama...', `0 / ${total} foto`);
+            const tick = () => {
+                left--; const n = total - left;
+                psLoadStage(66 + Math.round(32 * n / total), null, `${n} / ${total} foto`);
+                if (left <= 0) fin();
+            };
+            imgs.forEach(im => {
+                if (im.complete) tick();
+                else { im.addEventListener('load', tick, { once: true }); im.addEventListener('error', tick, { once: true }); }
+            });
+            setTimeout(fin, 3500);
+        }
+
+        function psDriveOpenUrl() {
+            const raw = String(window.psPortalDrive || '').trim();
+            if (!raw) return '';
+            if (/^https?:\/\//i.test(raw)) return raw;
+            return 'https://drive.google.com/drive/folders/' + raw;
+        }
+        function psDownloadPhotos() {
+            const url = psDriveOpenUrl();
+            if (!url) { psToast('Link Google Drive belum tersedia untuk sesi ini.', 'err'); return; }
+            window.open(url, '_blank', 'noopener');
+        }
+        // ---- Jumlah edit maksimal (diisi client / dari link) ----
+        function psParseMax(v) { const n = Math.floor(Number(v)); return (isFinite(n) && n >= 1) ? Math.min(n, 999) : 0; }
+        function psSetMax(v, fromUser) {
+            const n = psParseMax(v);
+            if (fromUser && !n) return;                       // kolom sedang dikosongkan: jangan ubah batas
+            portalMaxPhotoCount = n || PS_DEFAULT_MAX;
+            const ct = document.getElementById('portalPkgCount');
+            if (ct) ct.innerText = `${portalMaxPhotoCount} FOTO`;
+            const pn = document.getElementById('portalPkgName'), pk = psCurPkg();
+            if (pn) pn.innerText = pk ? pk.name.toUpperCase() : 'MAKS. EDIT';
+            const inp = document.getElementById('portalMaxInput');
+            if (inp && !fromUser) inp.value = portalMaxPhotoCount;
+            if (fromUser) {
+                try {   // simpan di link agar tetap sama setelah halaman dimuat ulang
+                    const h = location.hash.includes('?') ? location.hash.split('?')[1] : location.search.replace(/^\?/, '');
+                    const q = new URLSearchParams(h); q.set('max', String(portalMaxPhotoCount)); if (psCurPkg()) q.set('pkg', window.psPkgId); else q.delete('pkg');
+                    history.replaceState(null, '', '#select?' + q.toString());
+                } catch (e) {}
+                const extra = parseInt((document.getElementById('portalExtraEditSelect') || {}).value, 10) || 0;
+                const allowed = portalMaxPhotoCount + extra;
+                if (driveSelectedIds.size > allowed) psToast(`Maksimal edit ${allowed} foto. Kakak sudah memilih ${driveSelectedIds.size} foto, kurangi ${driveSelectedIds.size - allowed} foto lagi sebelum mengirim.`, 'warn');
+            }
+            syncPortalSideUI();
+        }
+
+        // header "for ..." mengikuti isi Nama Client dan Universitas
+        function psSyncHeader() {
+            const n = ((document.getElementById('portalInputNama') || {}).value || '').trim();
+            const u = ((document.getElementById('portalInputUniv') || {}).value || '').trim();
+            const h = document.getElementById('portalClientHeader');
+            if (h) h.innerText = (n && u) ? `${n} - ${u}` : (n || u || '(Nama Client)');
+        }
+
+        function checkClientPortalRoute() {
+            const hash = window.location.hash;
+            // link klien: photo_selector.html#select?drive=...&ref=...&pkg=...  (juga boleh pakai ?drive=... biasa)
+            const queryStr = hash.includes('?') ? hash.split('?')[1] : location.search.replace(/^\?/, '');
+            const params = new URLSearchParams(queryStr);
+
+            const driveLink = params.get('drive') || '';
+            window.psPortalDrive = driveLink;
+            const refCode = params.get('ref') || '';
+            const maxParam = psParseMax(params.get('max'));
+
+            let nama = '', univ = '';
+            if (refCode) {
+                const parts = refCode.split('-');
+                if (parts.length >= 3) { nama = parts[1].trim(); univ = parts[2].trim(); }
+            }
+
+            const pkgParam = params.get('pkg') || '';
+            window.psPkgId = psPkgById(pkgParam) ? pkgParam : (maxParam ? '' : PS_DEFAULT_PKG);
+            const pkObj = psPkgById(window.psPkgId);
+            psSetMax(maxParam || (pkObj ? pkObj.max : PS_DEFAULT_MAX), false);
+
+            nama = (params.get('nama') || '').trim() || nama;
+            univ = (params.get('univ') || '').trim() || univ;
+            document.getElementById('portalInputNama').value = nama;
+            document.getElementById('portalInputUniv').value = univ;
+            psSyncHeader();
+            let isoTgl = (params.get('tgl') || '').trim();
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(isoTgl)) {
+                const mt = /^(\d{2})(\d{2})(\d{4})$/.exec((refCode.split('-')[0] || '').replace(/[^0-9]/g, ''));
+                isoTgl = mt ? `${mt[3]}-${mt[2]}-${mt[1]}` : '';
+            }
+            const tglEl = document.getElementById('portalInputTanggal');
+            if (tglEl && isoTgl) tglEl.value = isoTgl;
+
+            calculateExtraEditCost();
+            psShowPortal();
+
+            if (driveLink) { psHideGate(); loadDrivePhotosForClientPortal(driveLink); }
+            else { psHideSplash(); psShowGate(); }
+        }
+
+        // ---- baca respons script Drive dengan toleran terhadap bentuk datanya ----
+        let psImgOk = 0, psImgBad = 0, psImgWarned = false;
+        function psImgFail() {
+            psImgBad++;
+            if (!psImgWarned && psImgBad >= 3 && psImgOk === 0) {
+                psImgWarned = true;
+                psToast('Foto terbaca tapi belum bisa ditampilkan. Pastikan folder dan isinya dibagikan ke "Siapa saja yang memiliki link".', 'err');
+            }
+        }
+        function psPhotoArray(d) {
+            if (Array.isArray(d)) return d;
+            if (!d || typeof d !== 'object') return [];
+            const ks = ['photos', 'files', 'images', 'items', 'data', 'result'];
+            for (const k of ks) {
+                const v = d[k];
+                if (Array.isArray(v)) return v;
+                if (v && typeof v === 'object') { const inner = psPhotoArray(v); if (inner.length) return inner; }
+            }
+            return [];
+        }
+        function psNormPhoto(p) {
+            if (!p) return null;
+            if (typeof p === 'string') return { id: p, name: p };
+            const id = p.id || p.fileId || p.file_id || p.driveId || '';
+            if (!id) return null;
+            return { ...p, id: String(id), name: String(p.name || p.title || p.fileName || p.filename || id) };
+        }
+        function psDriveWhy(d) {
+            if (!d || typeof d !== 'object') return '';
+            if (d.app && !('photos' in d)) return 'Apps Script yang aktif masih versi lama (' + d.app + '). Deploy ulang sebagai New version.';
+            const e = d.error || d.message || d.err;
+            return e ? 'Pesan dari script: ' + (typeof e === 'string' ? e : JSON.stringify(e)) : '';
+        }
+
+        function loadDrivePhotosForClientPortal(urlVal) {
+            const match = urlVal.match(/folders\/([a-zA-Z0-9_-]+)/);
+            const folderId = match ? match[1] : urlVal;
+
+            if (!folderId) { psHideSplash(); return; }
+            if (!document.documentElement.classList.contains('ps-boot')) psShowSplash();
+
+            const grid = document.getElementById('portalPhotoGrid');
+            psImgOk = 0; psImgBad = 0; psImgWarned = false;
+            psRenderSkeleton();
+            psLoadStage(32, 'Mengambil daftar foto...', 'Terhubung');
+            psFetchFolder(folderId)
+                .then(data => {
+                    const rawList = psPhotoArray(data);
+                    const normList = rawList.map(psNormPhoto).filter(Boolean);
+                    if (normList.length > 0) {
+                        drivePhotosList = normList.map(p => ({ ...p, rotation: 0 }));
+                        psSnapshotOrder();
+                        psLoadStage(60, `Menyiapkan galeri (${drivePhotosList.length} foto)...`, `${drivePhotosList.length} foto ditemukan`);
+                        driveSelectedIds.clear();
+                        portalFilterSelected = false;
+                        renderPortalGallery();
+                        psHideSplashWhenImages();
+                    } else {
+                        console.warn('[Photo Selector] respons script Drive:', data);
+                        const why = psDriveWhy(data);
+                        grid.innerHTML = `<div class="ps-empty">Tidak ada foto ditemukan di folder Google Drive ini atau folder belum disetting publik.${why ? '<br><small>' + esc(why) + '</small>' : ''}</div>`;
+                        psHideSplash();
+                    }
+                })
+                .catch((err) => {
+                    console.error('[Photo Selector] gagal memuat folder:', err);
+                    grid.innerHTML = `<div class="ps-empty">Gagal memuat foto dari Google Drive.<br>Coba muat ulang halaman ini.</div>`;
+                    psHideSplash();
+                });
+        }
+
+        function rotatePhotoCard(event, photoId) {
+            event.stopPropagation();
+            const photo = drivePhotosList.find(p => p.id === photoId);
+            if (photo) {
+                photo.rotation = ((photo.rotation || 0) + 90) % 360;
+                renderPortalGallery();
+            }
+        }
+
+        function rotateActivePhoto() {
+            const photo = (lbPhotosList && lbPhotosList[currentLbIndex]) || drivePhotosList[currentLbIndex];
+            if (photo) {
+                photo.rotation = ((photo.rotation || 0) + 90) % 360;
+                updateLightboxSlides();
+                renderPortalGallery();
+            }
+        }
+
+        // ---- pengaturan tampilan galeri (ukuran + cara tampil), diingat di browser client ----
+        // default: desktop = Besar + Seragam, HP/tablet = Sedang + Seragam (pilihan client diingat per jenis perangkat)
+        const psIsDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+        const psViewKey = () => 'ps_portal_view_' + (psIsDesktop() ? 'd' : 'm');
+        let psView = { sz: psIsDesktop() ? 'l' : 'm', mode: 'uni' };
+        try { Object.assign(psView, JSON.parse(localStorage.getItem(psViewKey()) || '{}')); } catch (e) {}
+        function psApplyView() {
+            const g = document.getElementById('portalPhotoGrid'); if (!g) return;
+            g.classList.toggle('is-fit', psView.mode !== 'uni');
+            g.classList.toggle('is-uni', psView.mode === 'uni');
+            g.dataset.sz = psView.sz;
+            document.querySelectorAll('[data-szb]').forEach(b => b.classList.toggle('on', b.dataset.szb === psView.sz));
+            document.querySelectorAll('[data-modeb]').forEach(b => b.classList.toggle('on', b.dataset.modeb === (psView.mode === 'uni' ? 'uni' : 'fit')));
+        }
+        function psSetView(k, v) {
+            psView[k] = v;
+            try { localStorage.setItem(psViewKey(), JSON.stringify(psView)); } catch (e) {}
+            psApplyView();
+        }
+        function psPop(show) {
+            const p = document.getElementById('psPop'), b = document.getElementById('psPopBtn'); if (!p) return;
+            const on = show === undefined ? !p.classList.contains('show') : show;
+            p.classList.toggle('show', on);
+            if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+        }
+        psApplyView();
+        document.addEventListener('click', e => { if (!e.target.closest('.ps-popwrap')) psPop(false); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') psPop(false); });
+
+        // rasio asli foto dipakai agar mode "Utuh" tidak memotong foto
+        function psRatio(im) {
+            if (!im.naturalWidth || !im.naturalHeight) return;
+            const c = im.closest('.ps-card');
+            if (c) c.style.setProperty('--r', (im.naturalWidth / im.naturalHeight).toFixed(3));
+        }
+
+        function renderPortalGallery() {
+            const grid = document.getElementById('portalPhotoGrid');
+            if (!grid) return;
+            psApplyView();
+
+            const list = portalFilterSelected ? drivePhotosList.filter(p => driveSelectedIds.has(p.id)) : drivePhotosList;
+            const mode = portalFilterSelected ? 'selected' : 'all';
+
+            if (!list.length) {
+                grid.innerHTML = portalFilterSelected
+                    ? `<div class="ps-empty">Belum ada foto yang dipilih.<br><button type="button" class="ps-pill on" onclick="switchPortalTab('gallery')">Lihat Semua Foto</button></div>`
+                    : `<div class="ps-empty">Belum ada foto.</div>`;
+            } else {
+                grid.innerHTML = list.map((p, idx) => {
+                    const sel = driveSelectedIds.has(p.id);
+                    return `
+                    <article class="ps-card${sel ? ' on' : ''}" data-id="${esc(p.id)}" style="--i:${Math.min(idx, 14)}">
+                        <div class="ps-photo" onclick="openLightbox(${idx}, '${mode}')">
+                            <img src="${PS_IMG(p.id, 500)}" alt="${esc(p.name)}" loading="${idx < 9 ? 'eager' : 'lazy'}" decoding="async"
+                                 onload="psImgOk++;this.classList.add('ok');this.parentNode.classList.add('loaded');psRatio(this)" onerror="this.parentNode.classList.add('loaded');psImgFail()">
+                            <button type="button" class="ps-pick" aria-pressed="${sel}" aria-label="${sel ? 'Batal pilih' : 'Pilih'} ${esc(p.name)}" onclick="event.stopPropagation();toggleSelectPortalPhoto('${esc(p.id)}')">${PS_CHECK}</button>
+                            <span class="ps-nm">${esc(p.name)}</span>
+                        </div>
+                    </article>`;
+                }).join('');
+                psMarkLoaded(grid);
+                grid.querySelectorAll('img.ok').forEach(psRatio);
+            }
+            syncPortalSideUI();
+        }
+
+        // update status pilih tanpa membangun ulang seluruh galeri (tidak berkedip)
+        function syncPortalCards() {
+            document.querySelectorAll('#portalPhotoGrid .ps-card').forEach(card => {
+                const sel = driveSelectedIds.has(card.dataset.id);
+                card.classList.toggle('on', sel);
+                const b = card.querySelector('.ps-pick');
+                if (b) { b.setAttribute('aria-pressed', sel ? 'true' : 'false'); }
+            });
+        }
+
+        function toggleSelectPortalPhoto(photoId) {
+            const extraCount = parseInt(document.getElementById('portalExtraEditSelect').value) || 0;
+            const totalAllowed = portalMaxPhotoCount + extraCount;
+
+            if (driveSelectedIds.has(photoId)) {
+                driveSelectedIds.delete(photoId);
+            } else {
+                if (driveSelectedIds.size >= totalAllowed) {
+                    psToast(`Batas maksimal pilihan foto adalah ${totalAllowed} foto (Maks. Edit ${portalMaxPhotoCount} + Extra Edit ${extraCount}).`, 'warn');
+                    return;
+                }
+                driveSelectedIds.add(photoId);
+            }
+            if (portalFilterSelected) renderPortalGallery();
+            else { syncPortalCards(); syncPortalSideUI(); }
+        }
+
+        function calculateExtraEditCost() { syncPortalSideUI(); }
+
+        // semua yang ada di panel kanan: counter, foto terpilih, daftar A-Z, label filter
+        function syncPortalSideUI() {
+            const extraEl = document.getElementById('portalExtraEditSelect');
+            const total = portalMaxPhotoCount + (extraEl ? parseInt(extraEl.value) || 0 : 0);
+            const count = driveSelectedIds.size;
+
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+            setTxt('portalSelectedCount', count);
+            setTxt('portalMaxCount', `/${total}`);
+            setTxt('psMbarCount', `${count} / ${total}`);
+            setTxt('portalFilterBtn', portalFilterSelected ? 'Lihat Semua Foto' : 'Lihat Pilihan Saya');
+            setTxt('psTbAllN', drivePhotosList.length);
+            setTxt('psTbSelN', count);
+            setTxt('psMbarBdg', count);
+            const tbAll = document.getElementById('psTbAll'), tbSel = document.getElementById('psTbSel');
+            if (tbAll) tbAll.classList.toggle('on', !portalFilterSelected);
+            if (tbSel) tbSel.classList.toggle('on', portalFilterSelected);
+
+            renderLivePreviewSelected();
+            updatePortalTextareaAutoFill();
+        }
+
+        function renderLivePreviewSelected() {
+            const row = document.getElementById('portalPreviewGrid');
+            if (!row) return;
+            const selected = drivePhotosList
+                .filter(p => driveSelectedIds.has(p.id))
+                .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+            const extraEl = document.getElementById('portalExtraEditSelect');
+            const total = portalMaxPhotoCount + (extraEl ? parseInt(extraEl.value) || 0 : 0);
+            const prog = document.getElementById('psProg');
+            if (prog) { prog.style.width = Math.min(100, total ? selected.length / total * 100 : 0) + '%'; prog.parentNode.classList.toggle('full', total > 0 && selected.length >= total); }
+
+            const keepScroll = row.scrollTop;
+            if (!selected.length) {
+                row.innerHTML = `<div class="ps-sel-empty"><div><i class="fa-regular fa-images"></i>Belum ada foto terpilih<small>Ketuk tanda centang pada foto di galeri</small></div></div>`;
+                return;
+            }
+            row.innerHTML = selected.map(p => {
+                const realIdx = drivePhotosList.findIndex(x => x.id === p.id);
+                return `<div class="ps-th" data-id="${esc(p.id)}" title="${esc(p.name)}" onclick="openLightbox(${realIdx}, 'all')">
+                    <img src="${PS_IMG(p.id, 500)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
+                    <button type="button" aria-label="Hapus ${esc(p.name)}" onclick="event.stopPropagation();toggleSelectPortalPhoto('${esc(p.id)}')">&times;</button>
+                </div>`;
+            }).join('');
+            row.scrollTop = keepScroll;
+        }
+
+        // 'preview' = tampilkan hanya foto pilihan di galeri, 'gallery' = tampilkan semua
+        function switchPortalTab(tab) {
+            portalFilterSelected = (tab === 'preview');
+            renderPortalGallery();
+            const sc = document.getElementById('portalScroll');
+            if (sc) sc.scrollTop = 0;
+            if (window.matchMedia('(max-width: 1023px)').matches) {
+                const panel = document.getElementById('portalPanel');
+                if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+        function togglePortalFilter() { switchPortalTab(portalFilterSelected ? 'gallery' : 'preview'); }
+
+        function clearPortalSelection() {
+            if (!driveSelectedIds.size) return;
+            if (!confirm('Kosongkan semua foto pilihan?')) return;
+            driveSelectedIds.clear();
+            renderPortalGallery();
+        }
+
+        function updatePortalTextareaAutoFill() {
+            let selectedNames = [];
+            drivePhotosList.forEach(p => { if (driveSelectedIds.has(p.id)) selectedNames.push(p.name); });
+            selectedNames.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+            const txtArea = document.getElementById('portalInputFile');
+            if (txtArea) txtArea.value = selectedNames.join('\n');   // satu nama file per baris
+        }
+
+        // =====================================================================
+        // v16: URUT A-Z / Z-A · SHORTCUT FOTO TERPILIH · TOAST & KONFIRMASI · OVERLAY ADMIN
+        // =====================================================================
+        let psSortMode = 'orig';      // 'orig' | 'asc' | 'desc'
+        let psOrigOrder = [];
+
+        function psSnapshotOrder() {
+            psOrigOrder = drivePhotosList.map(p => p.id);
+            psSortMode = 'orig';
+            psSyncSortUI();
+        }
+        function psSyncSortUI() {
+            document.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === psSortMode));
+        }
+        function psSetSort(mode) {
+            if (!drivePhotosList.length) { psSortMode = mode; psSyncSortUI(); return; }
+            psSortMode = mode;
+            const cmp = (a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: 'base' });
+            if (mode === 'asc') drivePhotosList.sort(cmp);
+            else if (mode === 'desc') drivePhotosList.sort((a, b) => cmp(b, a));
+            else {
+                const pos = new Map(psOrigOrder.map((id, i) => [id, i]));
+                drivePhotosList.sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : 1e9) - (pos.has(b.id) ? pos.get(b.id) : 1e9));
+            }
+            psSyncSortUI();
+            if (currentView === 'clientportal') {
+                renderPortalGallery();
+                const sc = document.getElementById('portalScroll'); if (sc) sc.scrollTop = 0;
+                psEnterAnim();
+            } else if (document.getElementById('drivePhotoGrid')) {
+                renderDriveGallery();
+            }
+        }
+
+        // ---- toast ----
+        let psToastT = null;
+        function psToast(msg, kind) {
+            const t = document.getElementById('psToast'); if (!t) return;
+            t.textContent = msg; t.className = 'ps-toast show' + (kind ? ' ' + kind : '');
+            clearTimeout(psToastT); psToastT = setTimeout(() => t.classList.remove('show'), 3400);
+        }
+
+        // ---- konfirmasi in-page (Promise<boolean>) ----
+        function psConfirm(opt) {
+            return new Promise(resolve => {
+                const sh = document.getElementById('psSheet');
+                const yes = document.getElementById('psSheetYes'), no = document.getElementById('psSheetNo'), bg = document.getElementById('psSheetBg');
+                document.getElementById('psSheetTitle').textContent = opt.title || 'Konfirmasi';
+                document.getElementById('psSheetMsg').textContent = opt.msg || '';
+                yes.textContent = opt.yes || 'Ya'; no.textContent = opt.no || 'Batal';
+                const close = (val) => {
+                    sh.classList.remove('show');
+                    yes.onclick = no.onclick = bg.onclick = null;
+                    document.removeEventListener('keydown', onKey);
+                    resolve(val);
+                };
+                const onKey = (e) => { if (e.key === 'Escape') close(false); };
+                yes.onclick = () => close(true); no.onclick = () => close(false); bg.onclick = () => close(false);
+                document.addEventListener('keydown', onKey);
+                sh.classList.add('show');
+                setTimeout(() => { try { yes.focus({ preventScroll: true }); } catch (e) {} }, 60);
+            });
+        }
+
+        // ---- shortcut HP ----
+        function psFlash(el) {
+            if (!el) return;
+            el.classList.remove('ps-flash'); void el.offsetWidth; el.classList.add('ps-flash');
+            setTimeout(() => el.classList.remove('ps-flash'), 1400);
+        }
+        function psGoSelected(silent) {
+            const box = document.getElementById('psSelBox');
+            if (!driveSelectedIds.size) { if (!silent) psToast('Belum ada foto terpilih. Ketuk "Pilih" pada foto di galeri.'); return; }
+            if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); psFlash(box); }
+        }
+        function psGoSend() {
+            const b = document.getElementById('psSendBtn');
+            if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // ---- overlay loading admin (Google Drive) ----
+        const PS_OVERLAY_MSGS = ['Menghubungkan ke Google Drive...', 'Membaca isi folder...', 'Menyusun daftar foto...', 'Hampir selesai...'];
+        let psOverlayT = null, psOverlayI = 0;
+        function psOverlayShow() {
+            const ov = document.getElementById('loadingOverlayDrive'); if (!ov) return;
+            ov.style.display = 'flex';
+            const m = document.getElementById('driveOverlayMsg'); psOverlayI = 0;
+            if (m) m.textContent = PS_OVERLAY_MSGS[0];
+            clearInterval(psOverlayT);
+            psOverlayT = setInterval(() => { psOverlayI = Math.min(PS_OVERLAY_MSGS.length - 1, psOverlayI + 1); if (m) m.textContent = PS_OVERLAY_MSGS[psOverlayI]; }, 1800);
+        }
+        function psOverlayHide() {
+            clearInterval(psOverlayT); psOverlayT = null;
+            const ov = document.getElementById('loadingOverlayDrive'); if (ov) ov.style.display = 'none';
+        }
+
+        // =====================================================================
+        // v17: KONFIRMASI KE ADMIN VIA WHATSAPP (wa.me → 082122955432)
+        // =====================================================================
+        let psWaTimer = null, psWaShown = false;
+        const PS_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+        function psFmtTglID(iso) {
+            const [y, m, d] = String(iso).split('-');
+            return `${parseInt(d, 10)} ${PS_BULAN[parseInt(m, 10) - 1] || ''} ${y}`;
+        }
+        // daftar nama file untuk chat: tanpa ekstensi (JPG/JPEG/PNG dll), urut kecil ke besar, bernomor ke bawah
+        function psFileListNumbered(files) {
+            const names = String(files || '').split(/\r?\n/)
+                .map(s => s.trim().replace(/\.(jpe?g|png|heic|heif|webp|gif|tiff?|bmp|cr2|cr3|nef|arw|dng|raw)$/i, ''))
+                .filter(Boolean)
+                .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+            return names.map((n, i) => `${i + 1}. ${n}`).join('\n');
+        }
+        function psWaUrl(info) {
+            const lines = [
+                'Halo Admin LUMINA,', '',
+                'Saya sudah mengisi foto pilihan untuk diedit. Mohon dicek ya kak.', '',
+                `Nama Client: ${info.nama}`,
+                `Universitas: ${info.univ || '-'}`,
+                `Tanggal Pemotretan: ${psFmtTglID(info.tgl)}`,
+                `Jumlah Edit Maksimal: ${info.pkgMax || '-'} foto`,
+                `Jumlah Foto Pilihan: ${info.n} foto`
+            ];
+            if (info.extra > 0) lines.push(`Extra Edit: +${info.extra} foto`);
+            lines.push('', 'Daftar foto:', psFileListNumbered(info.files), '', 'Terima kasih!');
+            return `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(lines.join('\n'))}`;
+        }
+        function psWaClose() {
+            clearInterval(psWaTimer); psWaTimer = null;
+            const sh = document.getElementById('psWaSheet'); if (sh) sh.classList.remove('show');
+            document.removeEventListener('keydown', psWaKey);
+        }
+        function psWaKey(e) { if (e.key === 'Escape') psWaClose(); }
+        function psAdminNotify(info) {
+            if (psWaShown) return; psWaShown = true;
+            const url = psWaUrl(info);
+            const sh = document.getElementById('psWaSheet'), cnt = document.getElementById('psWaCount');
+            const open = document.getElementById('psWaOpen'), later = document.getElementById('psWaLater'), bg = document.getElementById('psWaBg');
+            if (!sh) return;
+            const go = () => { psWaClose(); window.location.href = url; };
+            open.onclick = go; later.onclick = psWaClose; bg.onclick = psWaClose;
+            document.addEventListener('keydown', psWaKey);
+            let left = 5;
+            const paint = () => { cnt.innerHTML = `Membuka WhatsApp otomatis dalam ${left} dtk...<i></i>`; };
+            cnt.style.setProperty('--wa-dur', left + 's');
+            paint();
+            sh.classList.add('show');
+            clearInterval(psWaTimer);
+            psWaTimer = setInterval(() => { left--; if (left <= 0) { go(); } else { cnt.firstChild.nodeValue = `Membuka WhatsApp otomatis dalam ${left} dtk...`; } }, 1000);
+            setTimeout(() => { try { open.focus({ preventScroll: true }); } catch (e) {} }, 60);
+        }
+
+        // ===== KIRIM PILIHAN FOTO LANGSUNG KE WHATSAPP ADMIN (tanpa Google Form) =====
+        const ADMIN_WA = '6282122955432';   // 0821-2295-5432
+        let portalSubmitting = false;
+
+        function psFormAction(u) {
+            const m = String(u || '').trim().match(/^(https:\/\/docs\.google\.com\/forms\/d\/(?:e\/)?[A-Za-z0-9_-]+)/);
+            return (m && PS_FORM_READY) ? m[1] + '/formResponse' : '';
+        }
+        function psSendSetState(state) {
+            const btn = document.querySelector('button.ps-send');
+            if (!btn) return;
+            const viaForm = !!psFormAction(GOOGLE_FORM_URL);
+            btn.disabled = (state === 'sending');
+            if (state === 'sending') btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + (viaForm ? 'Mengirim pilihan...' : 'Membuka WhatsApp...');
+            else if (state === 'done') btn.innerHTML = viaForm ? '<i class="fa-solid fa-paper-plane"></i> Kirim Ulang Pilihan' : '<i class="fa-brands fa-whatsapp"></i> Kirim Ulang via WhatsApp';
+            else btn.innerHTML = viaForm ? '<i class="fa-solid fa-paper-plane"></i> Kirim Pilihan Foto' : '<i class="fa-brands fa-whatsapp"></i> Kirim ke WhatsApp Admin';
+        }
+        function psSendStatus(html, color) {
+            const el = document.getElementById('portalSendStatus');
+            if (!el) return;
+            el.style.display = html ? 'block' : 'none';
+            el.style.color = color || '#535353';
+            el.innerHTML = html || '';
+        }
+
+        // kirim ke Google Form: entry nama, universitas, tanggal, dan daftar foto
+        function psPostForm(action, info) {
+            const body = new URLSearchParams();
+            body.append(PS_ENTRY.nama, info.nama);
+            body.append(PS_ENTRY.univ, info.univ);
+            const [y, m, d] = String(info.tgl).split('-');
+            body.append(PS_ENTRY.tgl, psFmtTglID(info.tgl));            // jika kolom bertipe teks
+            body.append(PS_ENTRY.tgl + '_year', y);                      // jika kolom bertipe tanggal
+            body.append(PS_ENTRY.tgl + '_month', String(parseInt(m, 10)));
+            body.append(PS_ENTRY.tgl + '_day', String(parseInt(d, 10)));
+            body.append(PS_ENTRY.foto, info.files);
+            const ctl = ('AbortController' in window) ? new AbortController() : null;
+            const t = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
+            return fetch(action, { method: 'POST', mode: 'no-cors', body, signal: ctl ? ctl.signal : undefined })
+                .finally(() => { if (t) clearTimeout(t); });
+        }
+
+        async function submitClientPortalChoice() {
+            if (portalSubmitting) return;
+            const files = document.getElementById('portalInputFile').value.trim();
+            const namaEl = document.getElementById('portalInputNama'), univEl = document.getElementById('portalInputUniv');
+            const nama = namaEl.value.trim().toUpperCase();
+            const univ = univEl.value.trim().toUpperCase();
+            const tglEl = document.getElementById('portalInputTanggal');
+            const tgl = (tglEl || {}).value || '';
+            [namaEl, univEl, tglEl].forEach(el => { if (el) el.classList.remove('ps-err'); });
+            if (!files) { psToast('Pilih minimal 1 foto terlebih dahulu.', 'warn'); psGoSelected(true); return; }
+            const bad = !nama ? namaEl : (!univ ? univEl : null);
+            if (bad) {
+                psToast('Nama client dan universitas wajib diisi ya kak.', 'warn');
+                bad.classList.add('ps-err'); bad.scrollIntoView({ behavior: 'smooth', block: 'center' }); psFlash(bad);
+                return;
+            }
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) {
+                psToast('Tanggal pemotretan belum terisi. Silakan isi dulu ya kak.', 'warn');
+                if (tglEl) { tglEl.classList.add('ps-err'); tglEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); psFlash(tglEl); }
+                return;
+            }
+            const _allowed = portalMaxPhotoCount + (parseInt((document.getElementById('portalExtraEditSelect') || {}).value, 10) || 0);
+            if (driveSelectedIds.size > _allowed) { psToast(`Pilihan melebihi batas ${_allowed} foto. Kurangi ${driveSelectedIds.size - _allowed} foto atau tambah Extra Edit.`, 'warn'); return; }
+            const n = driveSelectedIds.size || files.split(/\r?\n/).filter(x => x.trim()).length;
+            const action = psFormAction(GOOGLE_FORM_URL);
+            const ok = await psConfirm({
+                title: 'Kirim pilihan foto?',
+                msg: `${n} foto pilihan atas nama ${nama} (${univ}) akan dikirim ke Admin LUMINA${action ? '' : ' lewat WhatsApp'}. Pastikan pilihan sudah sesuai.`,
+                yes: 'Ya, Kirim', no: 'Cek Lagi'
+            });
+            if (!ok) return;
+
+                        const info = { nama, univ, tgl, files, n, pkg: (psCurPkg() || {}).name || '', pkgMax: portalMaxPhotoCount, extra: parseInt((document.getElementById('portalExtraEditSelect') || {}).value, 10) || 0 };
+            const url = psWaUrl(info);
+
+            if (!action) {
+                // Google Form belum diatur: pakai WhatsApp saja
+                portalSubmitting = true; psSendSetState('sending');
+                psSendStatus('Membuka WhatsApp... Tekan <b>Kirim</b> di WhatsApp untuk menyelesaikan.');
+                setTimeout(() => {
+                    portalSubmitting = false; psSendSetState('done');
+                    psSendStatus('Jika WhatsApp tidak terbuka otomatis, <a href="' + url + '" target="_blank" rel="noopener" style="color:#000000;font-weight:700;text-decoration:underline">tekan di sini untuk membuka WhatsApp Admin</a>. Pilihan baru terkirim setelah kakak menekan <b>Kirim</b> di WhatsApp.', '#535353');
+                }, 1500);
+                window.location.href = url;
+                return;
+            }
+
+            portalSubmitting = true; psSendSetState('sending');
+            psSendStatus('Mengirim pilihan foto ke Admin...');
+            try {
+                await psPostForm(action, info);
+            } catch (err) {
+                portalSubmitting = false; psSendSetState('idle');
+                psSendStatus('Pilihan belum terkirim. Periksa koneksi internet lalu tekan Kirim lagi, atau <a href="' + url + '" target="_blank" rel="noopener" style="color:#000000;font-weight:700;text-decoration:underline">kirim lewat WhatsApp Admin</a>.', '#000000');
+                psToast('Gagal mengirim. Coba lagi ya kak.', 'warn');
+                return;
+            }
+            portalSubmitting = false; psSendSetState('done');
+            psSendStatus('Pilihan foto berhasil dikirim. Jangan lupa kabari Admin lewat WhatsApp ya kak.', '#000000');
+            psWaShown = false;
+            psAdminNotify(info);
+        }
+        // =====================================================================
+        // PREVIEW FOTO / LIGHTBOX (redesign) – dipakai portal client & Photo Selector admin
+        // =====================================================================
+        const PS_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        let lbDir = 0;     // arah navigasi terakhir (untuk animasi)
+        let lbToken = 0;   // penanda agar foto HD yang telat tidak menimpa foto lain
+
+        function lbIsOpen() { const el = document.getElementById('lightbox'); return !!el && el.style.display === 'flex'; }
+
+        function openLightbox(index, mode = 'all') {
+            lbCurrentMode = mode;
+            lbPhotosList = (mode === 'selected') ? drivePhotosList.filter(p => driveSelectedIds.has(p.id)) : drivePhotosList;
+            if (!lbPhotosList.length) return;
+            currentLbIndex = Math.max(0, Math.min(index, lbPhotosList.length - 1));
+            lbDir = 0;
+            document.getElementById('lightbox').style.display = 'flex';
+            updateLightboxSlides();
+            if (window.lbShowHint) lbShowHint();
+        }
+
+        function closeLightbox() {
+            const curr = lbPhotosList[currentLbIndex];
+            document.getElementById('lightbox').style.display = 'none';
+            const stage = document.getElementById('lbStage');
+            if (stage) stage.innerHTML = '';
+            if (window.lbZoomReset) lbZoomReset(true);
+            lbToken++;
+            // kembali ke galeri tepat di foto yang terakhir dilihat
+            if (curr && currentView === 'clientportal') {
+                const card = [...document.querySelectorAll('#portalPhotoGrid .ps-card')].find(c => c.dataset.id === curr.id);
+                if (card) card.scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        function handleLightboxBackgroundClick(e) {
+            if (e.target.id === 'lightbox') closeLightbox();
+        }
+
+        function lbToggleId(photoId) {
+            if (currentView === 'clientportal') toggleSelectPortalPhoto(photoId);
+            else toggleSelectPhotoDrive(photoId);
+            refreshLightboxSelection();
+        }
+        function toggleSelectCurrentPreview(e) {
+            if (e) e.stopPropagation();
+            const curr = lbPhotosList[currentLbIndex];
+            if (curr) lbToggleId(curr.id);
+        }
+        function lbToggleAt(off) {
+            const p = lbPhotosList[currentLbIndex + off];
+            if (p) lbToggleId(p.id);
+        }
+        function lbGoTo(off) {
+            const target = currentLbIndex + off;
+            if (!lbPhotosList[target]) return;
+            lbDir = off > 0 ? 1 : -1;
+            currentLbIndex = target;
+            updateLightboxSlides();
+        }
+
+        function updateLightboxSlides() {
+            const stage = document.getElementById('lbStage');
+            if (!stage) return;
+            if (!lbPhotosList.length) { closeLightbox(); return; }
+            const n = lbPhotosList.length, i = currentLbIndex, curr = lbPhotosList[i];
+            if (!curr) return;
+
+            const slot = (off) => {
+                const p = lbPhotosList[i + off];
+                const a = Math.abs(off);
+                if (!p) return `<div class="ps-cap o${a} empty"></div>`;
+                const on = driveSelectedIds.has(p.id);
+                return `<div class="ps-cap o${a}" data-id="${esc(p.id)}" onclick="lbGoTo(${off})" role="button" aria-label="${esc(p.name)}">
+                            <img src="${PS_IMG(p.id, 500)}" alt="" draggable="false">
+                            <button type="button" class="ps-dot ${on ? 'on' : ''}" onclick="event.stopPropagation();lbToggleAt(${off})" aria-label="Pilih / batal pilih ${esc(p.name)}">${PS_CHECK}</button>
+                        </div>`;
+            };
+            const sub = `Foto ${i + 1} dari ${n}${lbCurrentMode === 'selected' ? ' • Pilihan Saya' : ''}`;
+            const on = driveSelectedIds.has(curr.id);
+
+            stage.innerHTML =
+                slot(-2) + slot(-1) +
+                `<div class="ps-lb-card" id="lbCard" style="--dx:${lbDir * 28}px">
+                    <img id="mainActiveImg" src="${PS_IMG(curr.id, 500)}" alt="${esc(curr.name)}" draggable="false">
+                    <div class="ps-lb-ovl">
+                        <button type="button" class="ps-dot ${on ? 'on' : ''}" id="lbMainDot" onclick="event.stopPropagation();lbToggleAt(0)" aria-label="Pilih / batal pilih foto ini">${PS_CHECK}</button>
+                        <div class="ps-lb-txt"><div class="ps-lb-name">${esc(curr.name)}</div><div class="ps-lb-sub">${sub}</div></div>
+                    </div>
+                </div>` +
+                slot(1) + slot(2);
+
+            const img = document.getElementById('mainActiveImg');
+            img.addEventListener('load', lbFit);
+            lbFit();
+            if (window.lbZoomReset) lbZoomReset(true);
+
+            // tampilkan versi thumbnail (sudah ter-cache) dulu, lalu tukar ke resolusi tinggi
+            const token = ++lbToken;
+            const full = new Image();
+            full.onload = () => {
+                if (token !== lbToken) return;
+                const cur = document.getElementById('mainActiveImg');
+                if (cur && cur.dataset.hi !== '1') cur.src = full.src;
+                [i - 1, i + 1].forEach(j => { const p = lbPhotosList[j]; if (p) new Image().src = PS_IMG(p.id, 1200); }); // preload tetangga
+            };
+            full.src = PS_IMG(curr.id, 1200);
+
+            refreshLightboxSelection();
+        }
+
+        // ukuran kartu tengah mengikuti rasio foto asli, supaya foto tidak terpotong saat preview
+        function lbFit() {
+            const stage = document.getElementById('lbStage'), card = document.getElementById('lbCard'), img = document.getElementById('mainActiveImg');
+            if (!stage || !card || !img) return;
+            const r = (img.naturalWidth && img.naturalHeight) ? img.naturalWidth / img.naturalHeight : 4 / 5;
+            const caps = [...stage.querySelectorAll('.ps-cap')].filter(c => c.offsetParent !== null);
+            const capW = caps.length ? caps[0].getBoundingClientRect().width : 0;
+            const gap = parseFloat(getComputedStyle(stage).columnGap) || 0;
+            const maxW = Math.max(160, Math.min(1200, stage.clientWidth - caps.length * (capW + gap)));
+            const maxH = Math.max(200, Math.min(1000, stage.clientHeight));
+            const w = Math.min(maxW, maxH * r), h = w / r;
+            card.style.width = w + 'px';
+            card.style.height = h + 'px';
+            stage.style.setProperty('--ch', Math.max(200, h * 0.95) + 'px');
+            if (window.lbZoomClamp) lbZoomClamp();
+        }
+
+        function refreshLightboxSelection() {
+            const stage = document.getElementById('lbStage');
+            if (!stage) return;
+            stage.querySelectorAll('.ps-cap[data-id]').forEach(c => {
+                const dot = c.querySelector('.ps-dot');
+                if (dot) dot.classList.toggle('on', driveSelectedIds.has(c.dataset.id));
+            });
+            const curr = lbPhotosList[currentLbIndex];
+            const sel = !!curr && driveSelectedIds.has(curr.id);
+            const dot = document.getElementById('lbMainDot');
+            if (dot) dot.classList.toggle('on', sel);
+
+            const btn = document.getElementById('lbSelectBtn');
+            if (btn) {
+                const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+                btn.textContent = sel ? 'Batal pilih' : 'Pilih foto ini';
+                btn.title = sel ? 'Batal pilih foto ini (Enter)' : 'Pilih foto ini (Enter)';
+                btn.setAttribute('aria-pressed', sel ? 'true' : 'false');
+            }
+            const cnt = document.getElementById('lbSelectedCount');
+            if (cnt) {
+                if (currentView === 'clientportal') {
+                    const extra = parseInt((document.getElementById('portalExtraEditSelect') || {}).value) || 0;
+                    cnt.textContent = `${driveSelectedIds.size} / ${portalMaxPhotoCount + extra}`;
+                } else cnt.textContent = driveSelectedIds.size;
+            }
+        }
+
+        function prevSlide() {
+            if (!lbPhotosList.length) return;
+            lbDir = -1;
+            currentLbIndex = (currentLbIndex - 1 + lbPhotosList.length) % lbPhotosList.length;
+            updateLightboxSlides();
+        }
+        function nextSlide() {
+            if (!lbPhotosList.length) return;
+            lbDir = 1;
+            currentLbIndex = (currentLbIndex + 1) % lbPhotosList.length;
+            updateLightboxSlides();
+        }
+
+        // zoom lama sudah tidak dipakai di desain baru (stub agar kode lama tidak error)
+        function setZoom() {} function adjustZoom() {} function resetZoom() {} function applyTransform() {}
+
+        window.addEventListener('keydown', function (e) {
+            if (!lbIsOpen()) return;
+            if (e.key === 'ArrowRight') { e.preventDefault(); nextSlide(); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+            else if (e.key === 'Enter') { e.preventDefault(); toggleSelectCurrentPreview(); }
+            else if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); }
+        });
+        window.addEventListener('resize', () => { if (lbIsOpen()) lbFit(); });
+
+
+        // =====================================================================
+        // GERBANG MASUK: Link Drive + Nama + Universitas + Tanggal Pemotretan
+        // Nama, Universitas, Tanggal terisi otomatis dari nama folder Drive
+        // dengan format "Tanggal - Nama - Universitas" (contoh: 11 - Dava - UGM).
+        // Tanggal: angka tanggal dari folder + bulan & tahun saat halaman dibuka.
+        // =====================================================================
+        const psG = (id) => document.getElementById(id);
+        let psGateT = null, psGateSeq = 0;
+
+        function psFetchFolder(id) {
+            const c = window.psGateCache;
+            if (c && c.id === id) { window.psGateCache = null; return c.p; }   // pakai hasil dari gerbang, tidak fetch dua kali
+            return fetch(`${GAS_WEB_APP_DRIVE}?folderId=${id}`).then(r => r.json());
+        }
+        function psShowGate() {
+            document.documentElement.classList.add('ps-gate-on');
+            try {
+                const gm = psG('psGMax');
+                const mp = psParseMax(new URLSearchParams(location.hash.includes('?') ? location.hash.split('?')[1] : '').get('max'));
+                const pp = new URLSearchParams(location.hash.includes('?') ? location.hash.split('?')[1] : '').get('pkg') || '';
+                psGateInitPkg(pp, mp);
+            } catch (e) {}
+            const lg = psG('psGLogo'), src = document.querySelector('#view-clientportal .ps-logo');
+            if (lg && src && !lg.getAttribute('src')) lg.src = src.src;
+            const l = psG('psGLink'); if (l && !l.value) { try { l.focus({ preventScroll: true }); } catch (e) {} }
+        }
+        function psHideGate() { document.documentElement.classList.remove('ps-gate-on'); }
+
+        function psGateFolderId(v) {
+            v = String(v || '').trim();
+            if (!v) return '';
+            const m = v.match(/\/folders\/([a-zA-Z0-9_-]{10,})/) || v.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+            if (m) return m[1];
+            return /^[a-zA-Z0-9_-]{20,}$/.test(v) ? v : '';
+        }
+        function psParseFolderName(raw) {
+            const s = String(raw || '').replace(/\s+/g, ' ').trim();
+            let m = s.match(/^(\d{1,2})\s*[-\u2013\u2014]\s*(.+?)\s*[-\u2013\u2014]\s*([^-\u2013\u2014]+?)$/);
+            if (m) return { day: +m[1], nama: m[2].trim(), univ: m[3].trim() };
+            m = s.match(/^(\d{1,2})\s*[-\u2013\u2014]\s*(.+)$/);
+            if (m) return { day: +m[1], nama: m[2].trim(), univ: '' };
+            return null;
+        }
+        // tanggal dari folder + bulan & tahun hari ini (dijepit ke hari terakhir bulan ini)
+        function psDefaultDate(day) {
+            const now = new Date(), y = now.getFullYear(), mo = now.getMonth();
+            const last = new Date(y, mo + 1, 0).getDate();
+            const d = Math.min(Math.max(day, 1), last);
+            return y + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+        }
+        function psGateStatus(kind, text) {
+            const el = psG('psGStatus'); if (!el) return;
+            if (!kind) { el.removeAttribute('data-k'); el.textContent = ''; return; }
+            const ic = { load: 'fa-circle-notch fa-spin', ok: 'fa-circle-check', warn: 'fa-triangle-exclamation', err: 'fa-circle-exclamation' }[kind];
+            el.setAttribute('data-k', kind);
+            el.innerHTML = '<i class="fa-solid ' + ic + '"></i><span></span>';
+            el.lastChild.textContent = text;   // textContent: nama folder tidak pernah dibaca sebagai HTML
+        }
+        function psGateOnLink() {
+            clearTimeout(psGateT);
+            const inp = psG('psGLink'); inp.classList.remove('is-err');
+            const id = psGateFolderId(inp.value);
+            psGateSeq++;
+            if (!id) { psGateStatus(inp.value.trim() ? 'warn' : '', 'Link folder Google Drive belum terbaca.'); return; }
+            psGateT = setTimeout(() => psGateLookup(id), 350);
+        }
+        function psGateLookup(id) {
+            const seq = ++psGateSeq;
+            psGateStatus('load', 'Membaca nama folder...');
+            const p = fetch(`${GAS_WEB_APP_DRIVE}?folderId=${id}`).then(r => r.json());
+            window.psGateCache = { id, p };
+            p.then(data => {
+                if (seq !== psGateSeq) return;
+                let f = data && (data.folderName || data.folder_name || data.folder || data.name || data.title);
+                if (f && typeof f === 'object') f = f.name;
+                const name = String(f || '').trim();
+                const n = psPhotoArray(data).map(psNormPhoto).filter(Boolean).length;
+                if (data && data.error) {
+                    psGateStatus('err', 'Script Drive mengirim error: ' + String(data.error).slice(0, 220) + ' (folder harus bisa diakses oleh akun pemilik script).');
+                    return;
+                }
+                if (data && data.app && !('photos' in data) && !name) {
+                    psGateStatus('err', 'Apps Script yang aktif masih versi lama (' + data.app + '), belum bisa membaca folder. Buka Deploy > Manage deployments > pensil > New version > Deploy.');
+                    return;
+                }
+                const cnt = n ? ' ' + n + ' foto ditemukan (termasuk sub folder).' : ' Belum ada foto gambar yang terbaca di folder ini.';
+                const parsed = psParseFolderName(name);
+                if (parsed) {
+                    psG('psGNama').value = parsed.nama;
+                    psG('psGUniv').value = parsed.univ;
+                    psG('psGTgl').value = psDefaultDate(parsed.day);
+                    ['psGNama', 'psGUniv', 'psGTgl'].forEach(i => psG(i).classList.remove('is-err'));
+                    psGateStatus(n ? 'ok' : 'warn', 'Terisi otomatis dari folder \u201C' + name + '\u201D.' + cnt);
+                } else if (name) {
+                    psGateStatus('warn', 'Nama folder \u201C' + name + '\u201D tidak sesuai format Tanggal - Nama - Universitas. Isi manual ya.' + cnt);
+                } else {
+                    psGateStatus('warn', 'Nama folder belum terbaca. Isi nama, universitas, dan tanggal secara manual.');
+                }
+            }).catch(() => {
+                if (window.psGateCache && window.psGateCache.p === p) window.psGateCache = null;
+                if (seq === psGateSeq) psGateStatus('err', 'Folder belum bisa dibuka. Pastikan link benar dan folder dibagikan ke publik. Data masih bisa diisi manual.');
+            });
+        }
+        function psGateInitPkg(pkgId, max) {
+            const gm = psG('psGMax');
+            if (gm && !gm.value) gm.value = max || PS_DEFAULT_MAX;
+        }
+        function psGateSubmit(e) {
+            e.preventDefault();
+            const id = psGateFolderId(psG('psGLink').value);
+            const nama = psG('psGNama').value.trim(), univ = psG('psGUniv').value.trim(), tgl = psG('psGTgl').value;
+            const mx = psParseMax(psG('psGMax').value);
+            const checks = [['psGLink', !!id], ['psGNama', !!nama], ['psGUniv', !!univ], ['psGTgl', /^\d{4}-\d{2}-\d{2}$/.test(tgl)], ['psGMax', !!mx]];
+            let first = null;
+            checks.forEach(([i, ok]) => { psG(i).classList.toggle('is-err', !ok); if (!ok && !first) first = psG(i); });
+            if (first) {
+                if (first.id === 'psGLink') psGateStatus('err', 'Tempel link folder Google Drive yang valid.');
+                first.focus(); return;
+            }
+            const old = new URLSearchParams(location.hash.includes('?') ? location.hash.split('?')[1] : '');
+            const q = new URLSearchParams({ drive: 'https://drive.google.com/drive/folders/' + id, nama: nama, univ: univ, tgl: tgl });
+            q.set('max', String(mx));
+            const h = '#select?' + q.toString();
+            if (location.hash === h) checkClientPortalRoute(); else location.hash = h;
+        }
+
+        // ===== Mode halaman mandiri: selalu tampilkan Photo Selector klien =====
+        function psShowPortal() {
+            document.body.classList.add('ps-portal-on');
+            const v = document.getElementById('view-clientportal');
+            if (v) v.classList.remove('hidden');
+        }
+        window.addEventListener('load', () => {
+            checkClientPortalRoute();
+            if (window.psPortalDrive) setTimeout(psHideSplash, 25000);
+            window.addEventListener('hashchange', checkClientPortalRoute);
+        });
+
+</script>
+<script>
+/* =====================================================================
+   v29
+   A) Preview foto: zoom (cubit 2 jari, ketuk 2x, roda mouse / trackpad, tombol +/-)
+   B) Invoice client: tombol "Kirim WA" mengirim invoice berbentuk PDF
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------
+     A) ZOOM FOTO
+     Transform dipasang pada <img id="mainActiveImg"> di dalam kartu.
+     Kartu sudah berukuran sama dengan foto, jadi batas geser = (skala-1)/2 x ukuran kartu.
+     ------------------------------------------------------------------ */
+  var MAX_ZOOM = 6, DOUBLE_TAP_ZOOM = 2.6;
+  var Z = { s: 1, x: 0, y: 0 };
+  var ptrs = new Map();       // pointerId -> {x, y}
+  var g = null;               // gesture aktif
+  var lastTap = { t: 0, x: 0, y: 0 };
+  var hiResId = null, animT = 0, hintT = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function card() { return $('lbCard'); }
+  function img() { return $('mainActiveImg'); }
+  function box() { return $('lightbox'); }
+  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
+  function firstTwo() { var it = ptrs.values(); return [it.next().value, it.next().value]; }
+
+  // koordinat layar -> relatif terhadap pusat kartu
+  function rel(cx, cy) {
+    var c = card(); if (!c) return { x: 0, y: 0 };
+    var r = c.getBoundingClientRect();
+    return { x: cx - (r.left + r.width / 2), y: cy - (r.top + r.height / 2) };
+  }
+
+  // batas geser: foto yang diperbesar boleh memakai seluruh area stage (bukan hanya kotak kartu)
+  function clamp() {
+    var c = card(), st = $('lbStage'); if (!c || !st) return;
+    var cr = c.getBoundingClientRect(), sr = st.getBoundingClientRect();
+    var cw = c.clientWidth, ch = c.clientHeight;
+    var cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
+    function axis(z, c0, size, s0, s1) {
+      var half = size * Z.s / 2, lo, hi;
+      if (half * 2 >= s1 - s0) { lo = s1 - half; hi = s0 + half; } else { lo = s0 + half; hi = s1 - half; }
+      var p = Math.min(hi, Math.max(lo, c0 + z));
+      return p - c0;
+    }
+    if (Z.s <= 1.001) { Z.x = 0; Z.y = 0; return; }
+    Z.x = axis(Z.x, cx, cw, sr.left, sr.right);
+    Z.y = axis(Z.y, cy, ch, sr.top, sr.bottom);
+  }
+
+  function apply(animate) {
+    var L = box(); if (L) L.classList.toggle('is-zoom', Z.s > 1.02);
+    var p = $('lbZoomPct'); if (p) p.textContent = Math.round(Z.s * 100) + '%';
+    var im = img(); if (!im) return;
+    if (animate) {
+      im.classList.add('anim');
+      clearTimeout(animT); animT = setTimeout(function () { var i = img(); if (i) i.classList.remove('anim'); }, 320);
+    }
+    var identity = Z.s === 1 && !Z.x && !Z.y;
+    im.style.transform = identity ? '' : 'translate(' + Z.x.toFixed(2) + 'px,' + Z.y.toFixed(2) + 'px) scale(' + Z.s.toFixed(4) + ')';
+    if (Z.s > 1.25) upgradeResolution();
+    if (Z.s > 1.02) hideHint();
+  }
+
+  // zoom ke skala baru dengan titik fokus (px,py) relatif ke pusat kartu
+  function zoomAt(ns, px, py, animate) {
+    ns = Math.min(MAX_ZOOM, Math.max(1, ns));
+    var r = ns / Z.s;
+    Z.x = px - (px - Z.x) * r;
+    Z.y = py - (py - Z.y) * r;
+    Z.s = ns;
+    if (ns <= 1.001) { Z.s = 1; Z.x = 0; Z.y = 0; }
+    clamp(); apply(animate);
+  }
+
+  // foto sudah dimuat 1200px; saat di-zoom ganti ke 2400px supaya detailnya tetap tajam
+  function upgradeResolution() {
+    var cur = (typeof lbPhotosList !== 'undefined') ? lbPhotosList[currentLbIndex] : null;
+    if (!cur || hiResId === cur.id) return;
+    hiResId = cur.id;
+    var id = cur.id, big = new Image();
+    big.onload = function () {
+      var now = lbPhotosList[currentLbIndex], im = img();
+      if (now && now.id === id && im) { im.src = big.src; im.dataset.hi = '1'; }
+    };
+    big.src = PS_IMG(id, 2400);
+  }
+
+  window.lbZoomBy = function (f) { zoomAt(Z.s * f, 0, 0, true); };
+  window.lbZoomReset = function (instant) {
+    hiResId = null;
+    if (instant) { Z.s = 1; Z.x = 0; Z.y = 0; ptrs.clear(); g = null; clearTimeout(animT); apply(false); var L = box(); if (L) L.classList.remove('is-drag'); }
+    else zoomAt(1, 0, 0, true);
+  };
+  window.lbZoomClamp = function () { clamp(); apply(false); };
+
+  function doubleTap(cx, cy) {
+    if (Z.s > 1.05) zoomAt(1, 0, 0, true);
+    else { var p = rel(cx, cy); zoomAt(DOUBLE_TAP_ZOOM, p.x, p.y, true); }
+  }
+
+  var stage = $('lbStage');
+  if (stage) {
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target.closest && e.target.closest('button')) return;        // tombol centang & kontrol tetap normal
+      var c = card(), inCard = !!(c && c.contains(e.target));
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (inCard) { try { c.setPointerCapture(e.pointerId); } catch (_) {} }
+      var im = img(); if (im) im.classList.remove('anim');
+      if (ptrs.size === 1) {
+        g = { mode: 'pan', inCard: inCard, sx: e.clientX, sy: e.clientY, ox: Z.x, oy: Z.y, moved: false, t: Date.now(), noSwipe: false, type: e.pointerType };
+      } else if (ptrs.size === 2 && card()) {
+        var p = firstTwo();
+        g = { mode: 'pinch', d: dist(p[0], p[1]), mid: rel((p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2), moved: true, noSwipe: true };
+      }
+    });
+
+    stage.addEventListener('pointermove', function (e) {
+      if (!ptrs.has(e.pointerId) || !g) return;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (g.mode === 'pinch' && ptrs.size >= 2) {
+        var p = firstTwo(), d = dist(p[0], p[1]);
+        var m = rel((p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2);
+        var ns = Math.min(MAX_ZOOM, Math.max(1, Z.s * d / g.d)), r = ns / Z.s;
+        Z.x = m.x - (g.mid.x - Z.x) * r;
+        Z.y = m.y - (g.mid.y - Z.y) * r;
+        Z.s = ns; g.d = d; g.mid = m;
+        if (Z.s <= 1.001) { Z.s = 1; Z.x = 0; Z.y = 0; }
+        clamp(); apply(false);
+      } else if (g.mode === 'pan') {
+        var dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+        if (!g.moved && Math.hypot(dx, dy) > 8) g.moved = true;
+        if (g.moved && g.inCard && Z.s > 1.001) {
+          Z.x = g.ox + dx; Z.y = g.oy + dy; clamp(); apply(false);
+          var L = box(); if (L) L.classList.add('is-drag');
+        }
+      }
+    });
+
+    var end = function (e) {
+      if (!ptrs.has(e.pointerId)) return;
+      var wasG = g;
+      ptrs.delete(e.pointerId);
+      var c = card(); if (c) { try { c.releasePointerCapture(e.pointerId); } catch (_) {} }
+      var L = box(); if (L) L.classList.remove('is-drag');
+      if (ptrs.size === 0) {
+        if (wasG && wasG.mode === 'pan' && e.type === 'pointerup') {
+          var dx = e.clientX - wasG.sx, dy = e.clientY - wasG.sy, dt = Date.now() - wasG.t;
+          if (!wasG.moved && dt < 350 && wasG.inCard) {
+            // ketuk 2x untuk memperbesar / memperkecil
+            var now = Date.now();
+            if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { lastTap.t = 0; doubleTap(e.clientX, e.clientY); }
+            else lastTap = { t: now, x: e.clientX, y: e.clientY };
+          } else if (wasG.moved && !wasG.noSwipe && Z.s <= 1.02 && wasG.type !== 'mouse' &&
+                     Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 700) {
+            // geser kiri/kanan untuk pindah foto (hanya saat tidak sedang di-zoom)
+            if (dx < 0) nextSlide(); else prevSlide();
+          }
+        }
+        if (Z.s < 1.02 && (Z.s !== 1 || Z.x || Z.y)) { Z.s = 1; Z.x = 0; Z.y = 0; apply(true); }
+        g = null;
+      } else if (ptrs.size === 1) {
+        // salah satu jari diangkat setelah cubit: lanjut menggeser dengan jari yang tersisa
+        var rest = ptrs.values().next().value;
+        g = { mode: 'pan', inCard: true, sx: rest.x, sy: rest.y, ox: Z.x, oy: Z.y, moved: true, t: 0, noSwipe: true, type: 'touch' };
+      }
+    };
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+
+    // roda mouse / cubit di trackpad (ctrl+wheel) -> zoom di posisi kursor
+    stage.addEventListener('wheel', function (e) {
+      var c = card(); if (!c || !c.contains(e.target)) return;
+      e.preventDefault();
+      var p = rel(e.clientX, e.clientY);
+      var k = (e.ctrlKey ? 0.012 : 0.0018) * (e.deltaMode === 1 ? 16 : 1);
+      zoomAt(Z.s * Math.exp(-e.deltaY * k), p.x, p.y, false);
+    }, { passive: false });
+  }
+
+  // iOS Safari: matikan zoom halaman saat cubit di preview
+  var L0 = box();
+  if (L0) ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { L0.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+
+  window.addEventListener('keydown', function (e) {
+    if (typeof lbIsOpen !== 'function' || !lbIsOpen()) return;
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); window.lbZoomBy(1.4); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); window.lbZoomBy(1 / 1.4); }
+    else if (e.key === '0') { e.preventDefault(); window.lbZoomReset(); }
+  });
+
+  // petunjuk singkat, tampil sekali per sesi
+  function hideHint() { clearTimeout(hintT); var h = $('lbHint'); if (h) h.classList.remove('show'); }
+  window.lbShowHint = function () {
+    var h = $('lbHint'); if (!h) return;
+    try { if (sessionStorage.getItem('ps_lb_hint') === '1') return; sessionStorage.setItem('ps_lb_hint', '1'); } catch (_) {}
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    h.innerHTML = touch
+      ? '<i class="fa-solid fa-hand-pointer"></i>Cubit dua jari atau ketuk 2x untuk zoom'
+      : '<i class="fa-solid fa-magnifying-glass-plus"></i>Scroll atau klik 2x untuk zoom, seret untuk menggeser';
+    h.classList.add('show');
+    clearTimeout(hintT); hintT = setTimeout(hideHint, 3800);
+  };
+})();
+</script>
+<script>
+    // Portal client (HP/tablet): bar "Lihat & Kirim" disembunyikan saat formulir kirim sudah di layar
+    (function () {
+        var side = document.getElementById('psSendBtn');
+        if (!side || !('IntersectionObserver' in window)) return;
+        new IntersectionObserver(function (e) {
+            document.body.classList.toggle('ps-form-visible', e[0].isIntersecting);
+        }, { threshold: [0, 0.01, 1] }).observe(side);
+    })();
+</script>
+</body>
+</html>
