@@ -649,6 +649,8 @@ button.ps-pick:hover{background:rgba(0,0,0,.7)}
 #view-clientportal .ps-input:focus, #view-clientportal .ps-select:focus, .ps-textarea:focus{border-color:#000000;box-shadow:0 0 0 4px rgba(198,198,198,.45)}
 .ps-extra{background:#f4f4f4;border:1px solid #dedede;border-radius:24px}
 .ps-extra-lbl{color:#000000}
+#view-clientportal .ps-extra .ps-input{background:#fff;border-color:#dedede;text-transform:none}
+#view-clientportal .ps-extra .ps-input:focus{border-color:#000}
 .ps-chip{background:#fff;border-color:#dedede;color:#000000}
 .ps-det{background:#fff;border:1px solid rgba(0,0,0,.10);border-radius:24px}
 .ps-det summary{color:#000000}
@@ -1002,16 +1004,10 @@ html.ps-gate-on .ps-gate{display:flex}
                                 <div class="ps-extra">
                                     <div class="ps-extra-head">
                                         <label class="ps-extra-lbl" for="portalExtraEditSelect"><i class="fa-solid fa-wand-magic-sparkles"></i> Extra edit foto</label>
-                                        <span class="ps-chip">+Rp100.000 / 10 Foto</span>
+                                        <span class="ps-chip">+Rp5.000 / Foto</span>
                                     </div>
-                                    <select id="portalExtraEditSelect" class="ps-select" onchange="calculateExtraEditCost()">
-                                        <option value="0">Tidak Ada Extra Edit</option>
-                                        <option value="10">+10 Foto Extra (Rp100.000)</option>
-                                        <option value="20">+20 Foto Extra (Rp200.000)</option>
-                                        <option value="30">+30 Foto Extra (Rp300.000)</option>
-                                        <option value="40">+40 Foto Extra (Rp400.000)</option>
-                                        <option value="50">+50 Foto Extra (Rp500.000)</option>
-                                    </select>
+                                    <input type="text" id="portalExtraEditSelect" class="ps-input" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Isi jumlah foto tambahan, contoh: 7" oninput="calculateExtraEditCost()" onchange="psCheckExtraLimit()">
+                                    <p id="psExtraCost" aria-live="polite" style="margin:8px 4px 0;font-size:12px;font-weight:700;color:#535353">Biaya tambahan: Rp0</p>
                                 </div>
                                 <details class="ps-det">
                                     <summary>Foto yang dipilih (daftar nama file) <i class="fa-solid fa-chevron-down"></i></summary>
@@ -1488,7 +1484,22 @@ let currentView = 'clientportal';   // halaman mandiri: hanya ada tampilan porta
             else { syncPortalCards(); syncPortalSideUI(); }
         }
 
-        function calculateExtraEditCost() { syncPortalSideUI(); }
+        const PS_EXTRA_PRICE = 5000;
+        const psRupiah = n => 'Rp' + n.toLocaleString('id-ID');
+        function calculateExtraEditCost() {
+            const el = document.getElementById('portalExtraEditSelect');
+            if (!el) return;
+            const clean = el.value.replace(/\D/g, '').slice(0, 3);   // hanya angka
+            if (el.value !== clean) el.value = clean;
+            const n = parseInt(clean, 10) || 0;
+            const out = document.getElementById('psExtraCost');
+            if (out) out.innerText = n ? `Biaya tambahan: ${n} foto × ${psRupiah(PS_EXTRA_PRICE)} = ${psRupiah(n * PS_EXTRA_PRICE)}` : 'Biaya tambahan: Rp0';
+            syncPortalSideUI();
+        }
+        function psCheckExtraLimit() {
+            const allowed = portalMaxPhotoCount + (parseInt(document.getElementById('portalExtraEditSelect').value, 10) || 0);
+            if (driveSelectedIds.size > allowed) psToast(`Maksimal edit ${allowed} foto. Kakak sudah memilih ${driveSelectedIds.size} foto, kurangi ${driveSelectedIds.size - allowed} foto lagi sebelum mengirim.`, 'warn');
+        }
 
         // semua yang ada di panel kanan: counter, foto terpilih, daftar A-Z, label filter
         function syncPortalSideUI() {
@@ -1690,7 +1701,7 @@ let currentView = 'clientportal';   // halaman mandiri: hanya ada tampilan porta
                 `Jumlah Edit Maksimal: ${info.pkgMax || '-'} foto`,
                 `Jumlah Foto Pilihan: ${info.n} foto`
             ];
-            if (info.extra > 0) lines.push(`Extra Edit: +${info.extra} foto`);
+            if (info.extra > 0) lines.push(`Extra Edit: +${info.extra} foto (${psRupiah(info.extra * PS_EXTRA_PRICE)})`);
             lines.push('', 'Daftar foto:', psFileListNumbered(info.files), '', 'Terima kasih!');
             return `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(lines.join('\n'))}`;
         }
